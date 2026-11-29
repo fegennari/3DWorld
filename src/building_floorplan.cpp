@@ -1208,7 +1208,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 					wall_exp.expand_in_dim(!d, -wall_thick);
 					if (has_bcube_int(wall_exp, interior->stairwells)) {stairs_room = 1;}
 				}
-				float const split_factor(pref_split ? 0.5 : (stairs_room ? 1.0 : 1.5));
+				float const split_factor(pref_split ? 0.5 : (stairs_room ? 1.0 : (is_police_stat() ? 2.0 : 1.5)));
 				float const len(wall.get_sz_dim(!d)), min_split_len(split_factor*min_wall_len); // = 2.0/6.0 * doorway_width
 				if (len < min_split_len) break; // not long enough to split - done
 				float min_dist_abs(min(1.5f*doorway_width, max(0.5f*doorway_width, (stairs_room ? 0.25f : 0.5f)*min_split_len)));

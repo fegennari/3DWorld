@@ -571,7 +571,8 @@ void building_t::finish_gen_geometry(rand_gen_t &rgen, bool has_overlapping_cube
 	if (interior) {interior->finalize();}
 	gen_building_doors_if_needed(rgen);
 	add_roof_access_doors       (rgen);
-	if (is_datacenter()) {add_datacenter_outdoor_objs(rgen, 0);} // is_room_geom_pass=0
+	if (is_datacenter ()) {add_datacenter_outdoor_objs(rgen, 0);} // is_room_geom_pass=0
+	if (is_police_stat()) {assign_police_station_rooms(rgen);} // must be after adding exterior doors
 }
 
 void building_t::split_in_xy(cube_t const &seed_cube, rand_gen_t &rgen) {

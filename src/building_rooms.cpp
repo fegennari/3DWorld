@@ -217,7 +217,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 	}
 	++interior->gen_room_details_pass;
 	objs.reserve(tot_num_rooms); // placeholder - there will be more than this many
-	bool const residential(is_residential()), data_center(is_datacenter());
+	bool const residential(is_residential()), data_center(is_datacenter()), police_stat(is_police_stat());
 	bool const chair_color_per_floor(is_school());
 	bool const no_placed_bathroom(is_industrial() || is_parking() || is_prison());
 	float const extra_bathroom_prob((is_house ? 2.0 : 1.0)*0.02*min((int(tot_num_rooms) - 4), 20));
@@ -814,18 +814,19 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 			bool const added_living(added_living_mask & floor_mask), is_office_bathroom(!has_ext_door && maybe_office_bathroom);
 			bool const allow_br(!is_house || must_be_bathroom || f > 0 || num_floors == 1 || multi_family ||
 				(rgen.rand_float() < 0.33f*(added_living + (added_kitchen_mask&1) + 1))); // bed/bath
+			room_type const cur_rtype(r->get_room_type(f));
 			bool has_fireplace(0);
 			if (is_ext_basement) {add_false_door_to_extb_room_if_needed(*r, room_center.z, room_id);}
 			
 			if (has_chimney == 2 && !is_basement && is_entry_floor && !added_fireplace) { // handle fireplaces on the first floor
 				has_fireplace = added_fireplace = maybe_add_fireplace_to_room(rgen, *r, blockers, room_center.z, room_id, tot_light_amt);
 			}
-			if (is_office_bathroom || (is_industrial() && r->get_room_type(f) == RTYPE_BATH)) { // bathroom is already assigned
+			if (is_office_bathroom || (is_industrial() && cur_rtype == RTYPE_BATH)) { // bathroom is already assigned
 				added_obj = is_bathroom = no_whiteboard = add_bathroom_objs(rgen, *r, room_center.z, room_id, tot_light_amt,
 					objs_start_inc_lights, objs_start, f, is_basement, 0, added_bathroom_objs_mask); // add_shower_tub=0
 				added_bathroom |= is_bathroom;
 			}
-			else if (is_jail_room || is_jail_cell) {
+			else if (is_prison() && (is_jail_room || is_jail_cell)) {
 				if (is_jail_room) {add_prison_hall_room_objs(rgen, *r, room_center.z, room_id,    tot_light_amt, objs_start);}
 				if (is_jail_cell) {add_prison_jail_cell_objs(rgen, *r, room_center.z, room_id, f, tot_light_amt, objs_start);}
 				is_jail = added_obj = no_whiteboard = no_plants = 1;
@@ -845,7 +846,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				add_dc_utility_objs(rgen, *r, room_center.z, room_id, f, num_floors, tot_light_amt, objs_start, objs_start_inc_lights);
 				added_obj = no_whiteboard = no_plants = no_trashcan = is_utility = 1;
 			}
-			else if (data_center && r->get_room_type(f) == RTYPE_BATH) { // datacenter bathroom on this floor
+			else if (data_center && cur_rtype == RTYPE_BATH) { // datacenter bathroom on this floor
 				added_obj = is_bathroom = added_bathroom = add_bathroom_objs(rgen, *r, room_center.z, room_id, tot_light_amt,
 					objs_start_inc_lights, objs_start, f, is_basement, 0, added_bathroom_objs_mask); // add_shower_tub=0
 			}
@@ -853,9 +854,25 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				add_op_center_objs(rgen, *r, chair_color, room_center.z, room_id, f, tot_light_amt, objs_start);
 				added_obj = is_op_center = 1;
 			}
-			else if (data_center && r->get_room_type(f) == RTYPE_LOUNGE) {
+			else if (data_center && cur_rtype == RTYPE_LOUNGE) {
 				add_lounge_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start, 0); // is_lobby=0
 				added_obj = 1;
+			}
+			else if (police_stat && cur_rtype == RTYPE_INTERR) { // police station interrogation room
+				add_police_interr_room_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+				added_obj = no_whiteboard = no_plants = 1;
+			}
+			else if (police_stat && cur_rtype == RTYPE_VIEWING) { // police station interrogation viewing room
+				add_police_viewing_room_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+				added_obj = no_plants = 1;
+			}
+			else if (police_stat && cur_rtype == RTYPE_HOLD_CELL) { // police station hodling cell
+				add_holding_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+				is_jail = added_obj = no_whiteboard = no_plants = 1;
+			}
+			else if (police_stat && cur_rtype == RTYPE_JAIL_CELL) { // police station jail cell
+				add_police_jail_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+				is_jail = added_obj = no_whiteboard = no_plants = 1;
 			}
 			else if (!residential && f == 0) { // commercial building special pre-assigned first floor rooms; can be in a stacked part
 				if (init_rtype_f0 == RTYPE_UTILITY) {
