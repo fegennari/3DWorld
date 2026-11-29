@@ -1182,8 +1182,8 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 		rooms.back().set_no_geom();
 	}
 	// attempt to cut extra doorways into long walls if there's space to produce a more connected floorplan
-	bool const jail_door(is_prison() || is_police_stat());
-	float const wall_edge_space(jail_door ? doorway_width : wall_thick); // must have space for jail door to open fully
+	bool const maybe_jail_door(is_prison() || is_police_stat()), always_jail_door(is_prison());
+	float const wall_edge_space(maybe_jail_door ? doorway_width : wall_thick); // must have space for jail door to open fully
 
 	for (unsigned d = 0; d < 2; ++d) { // x,y: dim in which the wall partitions the room (wall runs in dim !d)
 		auto &walls(interior->walls[d]);
@@ -1213,7 +1213,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 				if (len < min_split_len) break; // not long enough to split - done
 				float min_dist_abs(min(1.5f*doorway_width, max(0.5f*doorway_width, (stairs_room ? 0.25f : 0.5f)*min_split_len)));
 
-				if (jail_door) {
+				if (maybe_jail_door) {
 					max_eq(min_dist_abs, 1.0f*doorway_width); // must have space for jail door to open most of the way (1.5x would be fully)
 					if (len < 2.1*min_dist_abs) break; // too short for jail door
 				}
@@ -1282,7 +1282,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 					bool open_dir(wall.get_center_dim(d) > bldg_door_open_dir_tp[d]); // doors open away from the building center
 					if (is_prison() && !is_prison_door_valid(cand, d, open_dir)) continue; // check if too close to jail cells
 					was_split = 1;
-					insert_door_in_wall_and_add_seg(wall, lo_pos, hi_pos, !d, open_dir, 0, 0, 0, 0, jail_door); // high_side=is_br=unlocked=closed=0; modifies wall
+					insert_door_in_wall_and_add_seg(wall, lo_pos, hi_pos, !d, open_dir, 0, 0, 0, 0, always_jail_door); // high_side=is_br=unlocked=closed=0; modifies wall
 					break;
 				} // for ntries
 				if (!was_split) break; // no more splits
