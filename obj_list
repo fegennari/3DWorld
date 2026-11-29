@@ -142,6 +142,7 @@ building_kitchen.o
 building_restaurant.o
 building_datacenter.o
 building_pois.o
+building_police.o
 simplifier.o
 city_model.o
 city_building_params.o
