@@ -2839,7 +2839,7 @@ void building_t::add_window_trim_and_coverings(bool add_trim, bool add_coverings
 	assert(add_trim || add_coverings || add_ext_sills);
 	if (!has_int_windows()) return; // no windows
 	if (!is_cube())         return; // cube-shaped buildings only
-	bool const add_ext_trim(has_windows()), prison(is_prison());
+	bool const add_ext_trim(has_windows());
 	float const wall_thickness(get_wall_thickness()), trim_thickness(get_trim_thickness()), ext_wall_toler(0.01*trim_thickness); // prevents z-fighting when AA is disabled
 	float const window_h_border(WINDOW_BORDER_MULT*get_window_h_border()), window_v_border(WINDOW_BORDER_MULT*get_window_v_border()); // (0, 1) range
 	// Note: depth must be small to avoid object intersections; this applies to the windowsill as well
@@ -2855,8 +2855,8 @@ void building_t::add_window_trim_and_coverings(bool add_trim, bool add_coverings
 	rgen.rand_mix();
 	vect_cube_t trims;
 	
-	// add exterior window sills 50% of the time, except for restrooms (with high windows), but only if add_ext_trim=1; always add to prisons
-	if (add_ext_sills && (!add_ext_trim || is_restroom() || (!prison && !rgen.rand_bool()))) {
+	// add exterior window sills 50% of the time, except for restrooms (with high windows), but only if add_ext_trim=1; always add if there are window bars
+	if (add_ext_sills && (!add_ext_trim || is_restroom() || (!has_window_bars() && !rgen.rand_bool()))) {
 		add_ext_sills = 0;
 		if (!add_trim && !add_coverings) return; // nothing else to add
 	}
@@ -2933,7 +2933,7 @@ void building_t::add_window_trim_and_coverings(bool add_trim, bool add_coverings
 					sill.z2()  = sill.z1() + 0.035*window_height;
 					sill.expand_in_dim(!dim, 0.050*window_height);
 					sill.d[dim][!dir]  = c.d[dim][!dir] + dscale*window_offset; // flush with exterior wall to avoid clipping through interior
-					sill.d[dim][ dir] -= dscale*(prison ? 0.08 : 0.06)*window_height; // extend out from the wall
+					sill.d[dim][ dir] -= dscale*(is_prison() ? 0.08 : 0.06)*window_height; // extend out from the wall
 					bool blocked(0);
 
 					if (has_porch() && porch.intersects_xy(sill)) { // check for window sills blocked by porch roof
@@ -3309,7 +3309,7 @@ void building_t::add_window_coverings(cube_t const &window, bool dim, bool dir) 
 	switch (get_room_type_and_floor(room_id, window.zc(), floor_ix)) {
 	case RTYPE_BED : case RTYPE_MASTER_BED: case RTYPE_HOS_BED: add_window_blinds(window, dim, dir, room_id, floor_ix); break; // bedroom
 	case RTYPE_BATH: case RTYPE_MENS: case RTYPE_WOMENS:      add_bathroom_window(window, dim, dir, room_id, floor_ix); break; // bathroom
-	case RTYPE_JAIL: case RTYPE_JAIL_CELL:                        add_window_bars(window, dim, dir, room_id); break; // prison jail cell
+	case RTYPE_JAIL: case RTYPE_JAIL_CELL: case RTYPE_HOLD_CELL:  add_window_bars(window, dim, dir, room_id); break; // prison jail cell
 	} // end switch
 }
 

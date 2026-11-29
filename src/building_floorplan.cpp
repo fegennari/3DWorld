@@ -1182,7 +1182,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 		rooms.back().set_no_geom();
 	}
 	// attempt to cut extra doorways into long walls if there's space to produce a more connected floorplan
-	bool const jail_door(is_prison());
+	bool const jail_door(is_prison() || is_police_stat());
 	float const wall_edge_space(jail_door ? doorway_width : wall_thick); // must have space for jail door to open fully
 
 	for (unsigned d = 0; d < 2; ++d) { // x,y: dim in which the wall partitions the room (wall runs in dim !d)

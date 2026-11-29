@@ -1359,7 +1359,7 @@ void building_t::populate_jail_cell(rand_gen_t &rgen, cube_t const &cell, cube_t
 void building_t::add_window_bars(cube_t const &window, bool dim, bool dir, unsigned room_id) {
 	if (!has_int_windows()) return; // no interior (or exterior) drawn windows
 	cube_t bars(window);
-	bars.expand_in_dim(dim, -0.1*window.get_sz_dim(dim)); // small shrink
+	bars.expand_in_dim(dim, (is_prison() ? -0.1 : 0.7)*window.get_sz_dim(dim)); // small shrink for prison; expand for police station (with normal width window trim)
 	interior->room_geom->objs.emplace_back(bars, TYPE_JAIL_BARS, room_id, dim, dir, 0, 1.0, SHAPE_CUBE, GRAY);
 }
 
