@@ -310,7 +310,7 @@ void building_t::gen_geometry(int rseed1, int rseed2) {
 	max_eq(num_levels, 1U); // min_levels can be zero to apply more weight to 1 level buildings
 	num_part_levels = min(num_levels, 255U);
 	bool const do_split(num_levels < 4 && is_cube() && !was_custom_placed && rgen.rand_probability(mat.split_prob)); // don't split if >= 4 levels, non-cubes, or custom placed
-	float const height(base.dz()), floor_spacing(get_window_vspace());
+	float const height(base.dz()), floor_spacing(get_window_vspace()), min_side_len(min(bcube.dx(), bcube.dy()));
 
 	if (num_levels == 1) { // single level
 		bool const is_cube_office(btype == BTYPE_OFFICE && is_cube());
@@ -324,9 +324,9 @@ void building_t::gen_geometry(int rseed1, int rseed2) {
 				place_area.expand_by_xy(0.05f*(bcube.dx() + bcube.dy()));
 				if (!has_bcube_int(place_area, parts)) {tree_pos = place_area.get_cube_center(); tree_pos.z = ground_floor_z1;}
 			}
-			if (is_cube_office && !is_rotated() && min(bcube.dx(), bcube.dy()) > 18.0*floor_spacing && (pref_special || rand_gen_t(rgen).rand_bool())) {
-				btype = BTYPE_PRISON; // large, single level cube; copy rgen
-				assign_name(rgen); // re-assign a name
+			if (is_cube_office && !is_rotated() && (pref_special || rand_gen_t(rgen).rand_bool())) { // single level cube; copy rgen
+				if      (min_side_len > 18.0*floor_spacing) {btype = BTYPE_PRISON;} // large
+				else if (min_side_len > 16.0*floor_spacing) {btype = BTYPE_POLICE;} // medium
 			}
 			gen_details(rgen, num_levels, 0);
 		}
@@ -348,20 +348,15 @@ void building_t::gen_geometry(int rseed1, int rseed2) {
 			else if (is_cube_office && num_floors <= 4) { // <= 4 floors, make this industrial
 				unsigned const btypes[3] = {BTYPE_WAREHOUSE, BTYPE_FACTORY, BTYPE_POWERPLANT};
 				btype = btypes[rgen.rand() % 3];
-				assign_name(rgen); // re-assign a name
 			}
 			// parking garages are large footprint, and <= 8 floors unless in a city
-			else if (is_cube_office && (roof_type == ROOF_TYPE_FLAT || is_in_city) && num_floors <= (is_in_city ? 20U : 8U) &&
-				min(bcube.dx(), bcube.dy()) > (is_in_city ? 11.0 : 12.0)*floor_spacing)
-			{
+			else if (is_cube_office && (roof_type == ROOF_TYPE_FLAT || is_in_city) && num_floors <= (is_in_city ? 20U : 8U) && min_side_len > (is_in_city ? 11.0 : 12.0)*floor_spacing) {
 				btype = BTYPE_PARKING; // make a parking garage
 				change_roof_type_to_flat();
-				assign_name(rgen); // re-assign a name
 			}
-			else if (is_cube_office && num_floors >= 3 && num_floors <= (pref_special ? 10U : 6U) && can_use_hallway_for_part(0) && min(bcube.dx(), bcube.dy()) > 13.0*floor_spacing) {
+			else if (is_cube_office && num_floors >= 3 && num_floors <= (pref_special ? 10U : 6U) && can_use_hallway_for_part(0) && min_side_len > 13.0*floor_spacing) {
 				btype = BTYPE_DATACENTER;
 				change_roof_type_to_flat();
-				assign_name(rgen); // re-assign a name
 				water_damage = crack_damage = 0.0;
 			}
 			else if (is_cube() && num_floors >= 3 && !is_hospital() && rgen.rand_probability(global_building_params.retail_floorplan_prob)) { // 3+ floors, consider retail
@@ -373,12 +368,13 @@ void building_t::gen_geometry(int rseed1, int rseed2) {
 			}
 			gen_details(rgen, num_levels, 1);
 		}
+		if (is_cube_office && btype != BTYPE_OFFICE) {assign_name(rgen);} // re-assign a name if btype changed
 		finish_gen_geometry(rgen, 0);
 		return; // for now the bounding cube
 	}
 	// generate building levels and splits
 	float const dz(height/num_levels), abs_min_edge_move(0.5*floor_spacing), align_dist(0.1*floor_spacing); // dz is same as door width
-	bool const not_too_small(min(bcube.dx(), bcube.dy()) > 4.0*abs_min_edge_move);
+	bool const not_too_small(min_side_len > 4.0*abs_min_edge_move);
 	assert(height > 0.0);
 
 	if (!do_split && !pref_special && not_too_small && (rgen.rand()&3) < (was_cube ? 2 : 3) && !has_windows()) {
