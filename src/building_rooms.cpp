@@ -218,8 +218,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 	++interior->gen_room_details_pass;
 	objs.reserve(tot_num_rooms); // placeholder - there will be more than this many
 	bool const residential(is_residential()), data_center(is_datacenter()), police_stat(is_police_stat());
-	bool const chair_color_per_floor(is_school());
-	bool const no_placed_bathroom(is_industrial() || is_parking() || is_prison());
+	bool const chair_color_per_floor(is_school()), no_placed_bathroom(is_industrial() || is_parking() || is_prison());
 	float const extra_bathroom_prob((is_house ? 2.0 : 1.0)*0.02*min((int(tot_num_rooms) - 4), 20));
 	unsigned cand_bathroom(rooms.size()); // start at an invalid value
 	unsigned added_bathroom_objs_mask(0), numbered_rooms_seen(0), store_type_mask(0), num_locker_rooms(0), bed_floor_mask(0);
@@ -242,6 +241,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 			if (has_basement() && r->part_id == (int)basement_part_ix)   continue; // skip the basement
 			if (min(r->dx(), r->dy()) < MIN_BATHROOM_SZ*window_vspacing) continue; // too small
 			if (r->has_tall_ceil(window_vspacing)) continue; // no tall ceiling rooms
+			if (is_police_stat() && r->get_room_type(0) != RTYPE_NOTSET) continue; // pre-assigned to another room type (cell, interrogation, viewing)
 			unsigned const num_floors(calc_num_floors_room(*r, window_vspacing, floor_thickness));
 
 			// find best bathroom with no hard size constraints;
@@ -802,9 +802,10 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				if (has_stairs_this_floor && r->get_room_type(f) == RTYPE_NOTSET) {r->assign_to(RTYPE_STAIRS, f);}
 				continue; // no other geometry for this room
 			}
-			// must be a BR if cand bathroom, and BR not already placed; applies to all floors of this room; if multi-family, we check for a BR prev placed on this floor
+			// must be a BR if cand bathroom, and BR not already placed; applies to all floors of this room; if multi-family, we check for a BR prev placed on this floor;
+			// if no bedroom was placed, allow a bathroom on only one floor; all floors for police stations where jail cells take bathroom slots
 			bool const must_be_bathroom(room_id == cand_bathroom && (multi_family ? !(added_bath_mask & floor_mask) :
-				(num_bathrooms == 0 || (num_bathroom_rooms == 0 && num_bedrooms > 0)))); // if no bedroom was placed, allow a bathroom on only one floor
+				(num_bathrooms == 0 || (num_bathroom_rooms == 0 && num_bedrooms > 0) || is_police_stat())));
 			bool const is_tall_room(r->has_tall_ceil(window_vspacing));
 			bool added_tc(0), added_desk(0), added_obj(0), can_place_onto(0), no_whiteboard(0), no_plants(0), no_trashcan(0), is_laundry(0), is_bathroom(0), is_bedroom(0);
 			bool is_kitchen(0), is_living(0), is_dining(0), is_storage(0), is_utility(0), is_machine(0), is_play_art(0), is_library(0), is_inter(0), is_jail(0), is_gym(0);
@@ -866,11 +867,11 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				add_police_viewing_room_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
 				added_obj = no_plants = 1;
 			}
-			else if (police_stat && cur_rtype == RTYPE_HOLD_CELL) { // police station hodling cell
+			else if (police_stat && cur_rtype == RTYPE_HOLD_CELL && !must_be_bathroom) { // police station hodling cell
 				add_holding_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
 				is_jail = added_obj = no_whiteboard = no_plants = 1;
 			}
-			else if (police_stat && cur_rtype == RTYPE_JAIL_CELL) { // police station jail cell
+			else if (police_stat && cur_rtype == RTYPE_JAIL_CELL && !must_be_bathroom) { // police station jail cell
 				add_police_jail_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
 				is_jail = added_obj = no_whiteboard = no_plants = 1;
 			}

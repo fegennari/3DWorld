@@ -30,9 +30,11 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		}
 		cand_rooms.emplace_back(r, num_floors, floor_mask);
 	} // for r
+	unsigned num_cand_rem(cand_rooms.size());
+	unsigned num_cells[2] = {};
 
-	// find adjacent cand rooms that aren't connected to make into {interrogation, viewing} room pairs
-	for (auto r1 = cand_rooms.begin(); r1 != cand_rooms.end(); ++r1) {
+	// find adjacent cand rooms that aren't connected to make into {interrogation, viewing} room pairs; stop if there are fewer than 3 cands (int room pair + bathroom)
+	for (auto r1 = cand_rooms.begin(); r1 != cand_rooms.end() && num_cand_rem >= 3; ++r1) {
 		if (r1->used) continue; // already assigned
 		room_t &room1(get_room(r1->rid));
 		cube_t r1_exp(room1);
@@ -43,10 +45,10 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			if (ds.is_connected_to_room(r1->rid)) {exclude_room = ds.get_conn_room(r1->rid); break;}
 		}
 		for (auto r2 = r1+1; r2 != cand_rooms.end(); ++r2) { // check rooms after r1
-			if (r2->used)                continue; // already assigned
-			if (r2->rid == exclude_room) continue; // directly connects to r1; shouldn't happen unless there are only 2 rooms due to single door constraint
+			if (r2->used)                 continue; // already assigned
+			if (r2->rid == exclude_room)  continue; // directly connects to r1; shouldn't happen unless there are only 2 rooms due to single door constraint
 			unsigned const floor_mask(r1->floor_mask & r2->floor_mask); // floors shared by both rooms
-			if (floor_mask == 0) continue; // no shared floors
+			if (floor_mask == 0)          continue; // no shared floors
 			room_t &room2(get_room(r2->rid));
 			if (room2.z1() != room1.z1()) continue; // not same level
 			cube_t r2_exp(room2);
@@ -55,8 +57,9 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			cube_t shared_area(r1_exp);
 			shared_area.intersect_with_cube(r2_exp);
 			bool const dim(shared_area.dy() < shared_area.dx()); // wall dim separating rooms
-			if (shared_area.get_sz_dim(!dim) < 4.0*wall_thick + 2.0*door_width) continue; // wall too short
+			if (shared_area.get_sz_dim(!dim) < 4.0*wall_thick + 1.5*door_width) continue; // wall too short
 			bool const r1_interr(room1.get_area_xy() > room2.get_area_xy()); // interrogation room is larger than viewing room
+			if (num_cells[r1_interr]++ >= 3) continue; // already have 3 rooms of this type
 			bool const dir(r1_interr ^ (room1.get_center_dim(dim) < room2.get_center_dim(dim)));
 			assert(r1->num_floors == r2->num_floors);
 
@@ -72,15 +75,16 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 				add_one_way_mirror_to_wall(wall, dim, dir);
 			} // for f
 			r1->used = r2->used = 1;
+			num_cand_rem -= 2;
 			break; // only need one pair for r1
 		} // for r2
 	} // for r1
-	// any remaining private rooms can be made into jail cells or holding cells
-	bool is_first(1);
+	//cout << TXT(interior->rooms.size()) << TXT(cand_rooms.size()) << TXT(num_cand_rem) << endl; // TESTING
 
+	// any remaining private rooms can be made into jail cells or holding cells
 	for (room_cand_t const &c : cand_rooms) {
+		if (num_cand_rem <= 1) break; // reserve one cand for the bathroom
 		if (c.used) continue; // interrogation or viewing room from above
-		if (is_first) {is_first = 0; continue;} // reserved for bathroom
 		room_t &room(get_room(c.rid));
 		bool const is_holding(room.get_area_xy() > 4.0*floor_spacing*floor_spacing); // larger rooms are holding cells
 
@@ -104,6 +108,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		if (is_holding) { // remove wall section and replace with bars
 			//mark_open_wall()
 		}
+		--num_cand_rem;
 	} // for c
 }
 
