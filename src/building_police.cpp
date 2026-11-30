@@ -20,8 +20,9 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 	vector<room_cand_t> cand_rooms;
 
 	for (unsigned r = 0; r < interior->rooms.size(); ++r) {
-		if (!is_private_single_ent_room(r)) continue;
 		room_t const &room(get_room(r));
+		if (room.is_ext_basement())         continue; // leave these for jail cells
+		if (!is_private_single_ent_room(r)) continue;
 		unsigned const num_floors(round_fp(room.dz()/floor_spacing));
 		unsigned floor_mask(0);
 
@@ -143,9 +144,20 @@ void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool d
 	get_room(room_id1).set_interior_window();
 	get_room(room_id2).set_interior_window(); // is this needed even if we can't look inside?
 	// remove the wall section
+	vect_cube_t &walls(interior->walls[dim]);
+	unsigned const init_walls_end(walls.size());
 	cube_t wall_sub(window);
 	wall_sub.expand_in_dim(dim, wall.get_sz_dim(dim)); // make sure it cuts the entire wall thickness
-	subtract_cube_from_cubes(wall_sub, interior->walls[dim]);
+	subtract_cube_from_cubes(wall_sub, walls);
+
+	if (has_ext_basement() && walls.size() > init_walls_end) { // one wall was added to extended basement range, need to update
+		assert(walls.size() == init_walls_end+1);
+		unsigned &ix(interior->extb_walls_start[dim]);
+		assert(ix < walls.size());
+		walls.insert(walls.begin()+ix, walls.back());
+		walls.pop_back();
+		++ix;
+	}
 }
 
 void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
