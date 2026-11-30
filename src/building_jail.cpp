@@ -394,7 +394,6 @@ void building_t::add_prison_jail_cell_objs(rand_gen_t rgen, room_t const &room, 
 	assert(num_open_walls == 1);
 	bool const in_basement(zval < ground_floor_z1), sink_on_back_wall(in_basement); // basement has no window, so put the sink on the back wall
 	bool const hinge_side(room_id & 1), bed_side(!hinge_side); // door opens to a random side consistent per room
-	bool const is_lit(rgen.rand_bool());
 	float const wall_hthick(0.5*get_wall_thickness());
 	colorRGBA const bar_color(detail_color*0.8); // slightly darker than the roof
 	cube_t const &part(parts[room.part_id]);
@@ -416,7 +415,7 @@ void building_t::add_prison_jail_cell_objs(rand_gen_t rgen, room_t const &room, 
 	room_type const rtype(room.get_room_type(floor_ix));
 	
 	if (rtype == RTYPE_JAIL_CELL) {
-		populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, is_lit, bars_hthick, bars_depth_pos);
+		populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
 	}
 	else if (rtype == RTYPE_ENTRY) { // front door or courtyard entryway
 		add_commercial_entry_room_objs(rgen, room, zval, room_id, tot_light_amt, objs_start);
@@ -1193,7 +1192,7 @@ bool building_t::add_basement_jail_objs(rand_gen_t rgen, room_t const &room, flo
 			light.expand_by_xy(0.06*floor_spacing);
 			objs.emplace_back(light, TYPE_LIGHT, room_id, dim, 0, (RO_FLAG_NOCOLL | (is_lit ? RO_FLAG_LIT : 0)), 0.0, SHAPE_CYLIN, light_color); // dir=0 (unused)
 			objs.back().obj_id = light_ix_assign.get_next_ix();
-			populate_jail_cell(rgen, cell, cell, zval, room_id, tot_light_amt, dim, dir, bed_side, sink_on_back_wall, is_lit, bars_hthick, bars_depth_pos);
+			populate_jail_cell(rgen, cell, cell, zval, room_id, tot_light_amt, dim, dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
 		} // for n
 		added_cell = 1;
 	} // for dir
@@ -1270,7 +1269,7 @@ void building_t::add_jail_cell_bars(cube_t const &cell, cube_t door_bc, unsigned
 }
 
 void building_t::populate_jail_cell(rand_gen_t &rgen, cube_t const &cell, cube_t const &place_area, float zval, unsigned room_id, float tot_light_amt,
-	bool dim, bool dir, bool bed_side, bool sink_on_back_wall, bool is_lit, float bars_hthick, float bars_depth_pos)
+	bool dim, bool dir, bool bed_side, bool sink_on_back_wall, float bars_hthick, float bars_depth_pos)
 {
 	float const floor_spacing(get_window_vspace()), wall_thick(get_wall_thickness()), dsign(dir ? 1.0 : -1.0), bss(bed_side ? 1.0 : -1.0);
 	vect_room_object_t &objs(interior->room_geom->objs);
