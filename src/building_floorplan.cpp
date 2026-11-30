@@ -983,7 +983,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 								hall.d[!wall_dim][!edge_hall_side] = remaining.d[!wall_dim][edge_hall_side] = hall_wall_pos;
 								assert(hall.is_strictly_normalized());
 								unsigned const num_lights(2.0*rsz_nwdim/min_split_len); // more lights for longer hallways
-								add_room(hall, part_id, num_lights, 1, 0);
+								add_room(hall, part_id, num_lights, 1, 0); // is_hallway=1, is_office=0
 								pref_conn_to = hall; // prefer to connect doors to this room
 								pref_conn_to.expand_by_xy(2.0*wall_thick);
 								cube_t wall(c);
@@ -1208,7 +1208,8 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 					wall_exp.expand_in_dim(!d, -wall_thick);
 					if (has_bcube_int(wall_exp, interior->stairwells)) {stairs_room = 1;}
 				}
-				float const split_factor(pref_split ? 0.5 : (stairs_room ? 1.0 : (is_police_stat() ? 2.0 : 1.5)));
+				bool const pref_conn(pref_conn_to.contains_cube(wall)); // house/office building hallway, etc.
+				float const split_factor(pref_split ? 0.5 : ((stairs_room || pref_conn) ? 1.0 : (is_police_stat() ? 2.5 : 1.5)));
 				float const len(wall.get_sz_dim(!d)), min_split_len(split_factor*min_wall_len); // = 2.0/6.0 * doorway_width
 				if (len < min_split_len) break; // not long enough to split - done
 				float min_dist_abs(min(1.5f*doorway_width, max(0.5f*doorway_width, (stairs_room ? 0.25f : 0.5f)*min_split_len)));
@@ -1217,7 +1218,6 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 					max_eq(min_dist_abs, 1.0f*doorway_width); // must have space for jail door to open most of the way (1.5x would be fully)
 					if (len < 2.1*min_dist_abs) break; // too short for jail door
 				}
-				bool const pref_conn(pref_conn_to.contains_cube(wall)); // house hallway, etc.
 				// walls currently don't run along the inside of exterior building walls, so we don't need to handle that case yet
 				bool was_split(0);
 
