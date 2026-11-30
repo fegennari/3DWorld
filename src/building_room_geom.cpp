@@ -7323,6 +7323,7 @@ void get_security_camera_parts(room_object_t const &c, cube_t &mount, cube_t &bo
 	shaft.z1() = body .z2() = c.z2() - 0.4*height;
 }
 void get_security_camera_info(room_object_t const &c, point &lens_pt, point &rot_pt, vector3d &camera_dir, vector3d &rot_axis, float &rot_angle) {
+	bool const pointed_lower(c.flags & RO_FLAG_ADJ_LO);
 	float const dir_scale(c.dir ? 1.0 : -1.0);
 	cube_t mount, body, shaft;
 	get_security_camera_parts(c, mount, body, shaft);
@@ -7331,7 +7332,7 @@ void get_security_camera_info(room_object_t const &c, point &lens_pt, point &rot
 	lens_pt [ c.dim] = body.d[c.dim][c.dir] + 0.01*c.get_length()*dir_scale;
 	rot_axis[!c.dim] = 1.0;
 	rot_pt.assign(mount.xc(), mount.yc(), body.zc());
-	rot_angle = ((c.dim ^ c.dir) ? -1.0 : 1.0)*15*TO_RADIANS; // in radians
+	rot_angle = ((c.dim ^ c.dir) ? -1.0 : 1.0)*(pointed_lower ? 30 : 15)*TO_RADIANS; // in radians
 }
 
 // Note: camera does not cast shadows because it's too high up

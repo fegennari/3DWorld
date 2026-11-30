@@ -72,7 +72,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 				wall.z2()  = wall.z1() + floor_spacing;
 				set_wall_width(wall, shared_area.get_center_dim(dim), 0.5*wall_thick, dim); // set thickness
 				wall.expand_in_dim(!dim, -0.5*wall_thick); // shrink off overlapping ends
-				add_one_way_mirror_to_wall(wall, dim, dir);
+				add_one_way_mirror_to_wall(wall, dim, dir, (r1_interr ? r1->rid : r2->rid), (r1_interr ? r2->rid : r1->rid));
 			} // for f
 			r1->used = r2->used = 1;
 			num_cand_rem -= 2;
@@ -130,8 +130,22 @@ bool building_t::is_private_single_ent_room_on_floor(unsigned room_id, unsigned 
 	return 1;
 }
 
-void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool dir) {
-	// TODO: interior window + mirror
+// room_id1 is mirrored side, room_id2 is transparent side; dir is viewing dir through back of mirror
+void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool dir, unsigned room_id1, unsigned room_id2) {
+	float const floor_spacing(get_window_vspace()), fc_thick(get_fc_thickness()), window_height(0.6*floor_spacing);
+	float const wall_len(wall.get_sz_dim(!dim)), window_width(min(0.8*wall_len, max(0.33*wall_len, 0.75*floor_spacing)));
+	cube_t window(wall);
+	window.z2() = wall.z2() - fc_thick; // up to the ceiling
+	window.z1() = window.z2() - window_height;
+	set_wall_width(window, wall.get_center_dim(!dim), 0.5*window_width, !dim);
+	window.expand_in_dim(dim, -0.3*wall.get_sz_dim(dim)); // narrower than wall
+	interior->int_windows.emplace_back(window, room_id1);
+	get_room(room_id1).set_interior_window();
+	get_room(room_id2).set_interior_window(); // is this needed even if we can't look inside?
+	// remove the wall section
+	cube_t wall_sub(window);
+	wall_sub.expand_in_dim(dim, wall.get_sz_dim(dim)); // make sure it cuts the entire wall thickness
+	subtract_cube_from_cubes(wall_sub, interior->walls[dim]);
 }
 
 void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
@@ -143,10 +157,50 @@ void building_t::add_holding_cell_objs(rand_gen_t rgen, room_t const &room, floa
 	// TODO: similar to add_prison_jail_cell_objs()
 }
 
-void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
-	// TODO: rectangular plastic table with two chairs
+void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
+	float const floor_spacing(get_window_vspace()), wall_thick(get_wall_thickness());
+	cube_t const room_bounds(get_room_wall_bounds(room));
+	vect_room_object_t &objs(interior->room_geom->objs);
+	point const place_pos(room.xc(), room.yc(), zval);
+	add_table_and_chairs(rgen, room, vect_cube_t(), room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 3, 0, 0, 1); // metal table with 2 chairs
+
+	// add the mirror
+	for (cube_with_ix_t const &w : interior->int_windows) {
+		if (w.ix != room_id || w.z2() < zval || w.z1() > (zval + floor_spacing)) continue; // wrong room or floor
+		bool const dim(w.dy() < w.dx()), dir(room.get_center_dim(dim) < w.get_center_dim(dim));
+		float const wall_edge(room_bounds.d[dim][dir]);
+		cube_t mirror(w);
+		mirror.d[dim][ dir] = wall_edge;
+		mirror.d[dim][!dir] = wall_edge - (dir ? 1.0 : -1.0)*0.25*wall_thick;
+		// flag RO_FLAG_IN_MALL + get_trim_color() to give it a frame?
+		objs.emplace_back(mirror, TYPE_MIRROR, room_id, dim, !dir, RO_FLAG_NOCOLL, tot_light_amt, SHAPE_CUBE);
+		room.set_has_mirror();
+		// add wall below the mirror
+		cube_t wall(w);
+		set_wall_width(wall, w.get_center_dim(dim), 0.5*wall_thick, dim);
+		set_cube_zvals(wall, zval, w.z1());
+		add_short_wall_with_trim(wall, dim, room_id, 1.0);
+		break; // there should be only one
+	} // for w
+	// add camera in the corner across from the doorway
+	vect_door_stack_t const &doorways(get_doorways_for_room(room, zval));
+
+	if (doorways.size() == 1) { // should always be true
+		cube_t const &dbc(doorways.front().get_true_bcube());
+		bool const dim(dbc.dy() < dbc.dx()), dir(room.get_center_dim(dim) < dbc.get_center_dim(dim));
+		float const ceil_zval(zval + get_floor_ceil_gap());
+		float const length(0.09*floor_spacing), width(0.4*length), height(0.5*length);
+		float const wall_pos(room_bounds.d[dim][!dir]), signed_len((dir ? 1.0 : -1.0)*length);
+		cube_t camera;
+		set_cube_zvals(camera, (ceil_zval - height), ceil_zval);
+		set_wall_width(camera, room.get_center_dim(!dim), 0.5*width, !dim);
+		camera.d[dim][!dir] = wall_pos + 0.25*signed_len; // near the wall
+		camera.d[dim][ dir] = wall_pos + 1.25*signed_len; // extend away from the wall
+		objs.emplace_back(camera, TYPE_CAMERA, room_id, dim, dir, (RO_FLAG_NOCOLL | RO_FLAG_ADJ_LO), tot_light_amt, SHAPE_CUBE, WHITE);
+	}
 }
 
 void building_t::add_police_viewing_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
-	// TODO: table with chairs
+	point const place_pos(room.xc(), room.yc(), zval);
+	add_table_and_chairs(rgen, room, vect_cube_t(), room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 1, 0, 0, 1); // plastic table with 2 chairs
 }
