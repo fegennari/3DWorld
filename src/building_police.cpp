@@ -169,8 +169,16 @@ bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &
 }
 
 void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
-	// TODO
-	//populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, is_lit, bars_hthick, bars_depth_pos);
+	bool dim(0), dir(0);
+	if (!get_room_doorway_dim_dir(room, zval, dim, dir)) {assert(0);}
+	bool const sink_on_back_wall(zval < ground_floor_z1); // in basement, where it won't block a window
+	bool const bed_side(rgen.rand_bool());
+	float const wall_hthick(0.5*get_wall_thickness()), bars_depth_pos(room.d[dim][dir] - (dir ? 1.0 : -1.0)*wall_hthick), bars_hthick(0.4*wall_hthick);
+	cube_t cell(get_room_bounds(room));
+	set_cube_zvals(cell, zval, zval+get_floor_ceil_gap());
+	cube_t place_area(cell);
+	place_area.expand_by_xy(-2.0*get_trim_thickness()); // add extra padding for window bars
+	populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, !dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
 }
 
 void building_t::add_holding_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
