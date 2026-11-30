@@ -149,7 +149,7 @@ bool building_t::add_chair(rand_gen_t &rgen, cube_t const &room, vect_cube_t con
 // Note: must be first placed objects; returns the number of total objects added (table + optional chairs)
 // wooden_or_plastic: 0=wood, 1=plastic, 2=pastic for 50% of offices, 3=metal, otherwise wood
 unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, vect_cube_t &blockers, unsigned room_id, point const &place_pos, colorRGBA const &chair_color,
-	float rand_place_off, float tot_light_amt, unsigned max_chairs, bool use_tall_table, int wooden_or_plastic, int chair_rand_add, bool is_rest)
+	float rand_place_off, float tot_light_amt, unsigned max_chairs, bool use_tall_table, int wooden_or_plastic, int chair_rand_add, bool is_rest, bool add_all_chairs)
 {
 	bool const use_bar_stools(use_tall_table), is_store(room.is_store());
 	float const table_rscale(use_tall_table ? 0.12 : 0.18);
@@ -163,9 +163,7 @@ unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, v
 	point table_pos(place_pos);
 	vector3d table_sz; // half size
 	
-	if (square_table) {
-		table_sz[0] = table_sz[1] = table_rscale*window_vspacing*(1.3 + 0.4*rgen.rand_float());
-	}
+	if (square_table) {table_sz.x = table_sz.y = table_rscale*window_vspacing*(1.3 + 0.4*rgen.rand_float());}
 	else {
 		for (unsigned d = 0; d < 2; ++d) { // half size relative to window_vspacing
 			table_sz[d] = table_rscale*window_vspacing*(is_rest ? (1.2 + 0.7*rgen.rand_float()) : (1.0 + rgen.rand_float()));
@@ -175,17 +173,23 @@ unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, v
 	if (use_long_table) {table_sz[long_dim] *= 1.5;}
 	if (wooden_or_plastic == 2 && is_datacenter()) {wooden_or_plastic = 1;} // plastic
 	float const long_edge_len(2.0*max(table_sz.x, table_sz.y));
-	bool const is_round(!use_tall_table && !use_long_table && rgen.rand_float() < 0.25); // 25% of the time
-	bool const is_plastic((wooden_or_plastic == 2) ? (room.is_office && rgen.rand_bool()) : bool(wooden_or_plastic)); // plastic table for offices 50% of the time unless forced
+	bool const is_metal(wooden_or_plastic == 3);
+	bool const is_round(!use_tall_table && !use_long_table && !is_metal && rgen.rand_float() < 0.25); // 25% of the time
+	bool const is_plastic((wooden_or_plastic == 2) ? (room.is_office && rgen.rand_bool()) : (wooden_or_plastic == 1)); // plastic table for offices 50% of the time unless forced
 	float const table_hscale(use_tall_table ? 0.38 : (is_round ? 0.23 : (is_plastic ? 0.24 : 0.22)));
 	if (is_round) {table_sz.x = table_sz.y = 0.6f*(table_sz.x + table_sz.y);} // round tables must have square bcubes for now (no oval tables yet); make radius slightly larger
 	point llc(table_pos - table_sz), urc(table_pos + table_sz);
 	llc.z = table_pos.z; // bottom
 	urc.z = table_pos.z + table_hscale*rgen.rand_uniform(1.0, 1.1)*window_vspacing; // top
 	cube_t table(llc, urc);
+
+	if (!use_long_table && !is_valid_placement_for_room(table, room, blockers, 1, vector2d(room_pad, room_pad))) { // doesn't fit; try a smaller (min size) table
+		vector3d const old_table_sz(table_sz);
+		table_sz.x = table_sz.y = table_rscale*window_vspacing*(is_rest ? 1.2 : 1.0);
+		table.expand_by(table_sz - old_table_sz);
+	}
 	if (!is_valid_placement_for_room(table, room, blockers, 1, vector2d(room_pad, room_pad))) return 0; // check proximity to doors and collision with blockers
 	//if (door_path_checker_t().check_door_path_blocked(table, get_room(room_id), room_id, table_pos.z, *this)) return 0; // optional, but may want to allow for kitchens/dining
-	bool const is_metal(wooden_or_plastic == 3);
 	unsigned item_flags(get_table_item_flags(rgen, is_plastic, is_metal));
 	min_eq(item_flags, 2U); // limit to first plastic material for office buildings
 	unsigned flags(is_house ? RO_FLAG_IS_HOUSE : 0);
@@ -205,6 +209,7 @@ unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, v
 	unsigned const blockers_sz(blockers.size());
 	unsigned num_chairs(0);
 	bool prev_not_added(0), pri_dim(rgen.rand_bool()), pri_dir(rgen.rand_bool());
+	if (max_chairs == 2 && table_sz.x != table_sz.y) {pri_dim = (table_sz.x < table_sz.y);} // place chairs on short sides if there are only two
 
 	if (use_tall_table) { // use bar stools
 		for (unsigned d = 0; d < 2; ++d) {
@@ -233,7 +238,7 @@ unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, v
 			for (unsigned n = 0; n < num_this_orient; ++n) {
 				if (num_chairs == max_chairs) break; // done
 				if (prev_not_added) {prev_not_added = 0;} // if the previous chair failed to be added, make sure to try the next orient
-				else if (is_store || is_rest) {} // don't skip chairs in furniture stores or restaurants
+				else if (is_store || is_rest || add_all_chairs) {} // don't skip chairs in furniture stores or restaurants
 				else if (orient == 3 && num_chairs == 0 && n+1 == num_this_orient) {} // make sure to place a chair if we have none and this is our last orient/chair
 				else if (rgen.rand_float() > 0.25*(num_this_orient + 1)) continue; // skip 50% of the time for single chair, 25% of the time for double
 				point chair_pos(table_pos); // same starting center and z1
