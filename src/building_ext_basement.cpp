@@ -756,7 +756,7 @@ void building_t::maybe_assign_extb_room_as_swimming(rand_gen_t &rgen) {
 	room_ext_down.z1() -= pool_max_depth; // account for the bottom of the pool
 	if (!is_basement_room_not_int_bldg(room_ext_down)) return; // only fails 1-2% of the time
 	// choose the first door as the main entrance; there's likely only one
-	vect_door_stack_t &doorways(get_doorways_for_room(room, room.z1()));
+	vect_door_stack_t &doorways(get_doorways_for_room(room, room.z1())); // can almost use get_room_doorway_dim_dir()
 	if (doorways.empty()) {std::cerr << "Error: No doorway found for pool in room " << room.str() << endl;} // can this ever fail?
 
 	// attempt to expand the room so that we can fit a larger pool; assume connected to a hallway with <door>, and expand away from door

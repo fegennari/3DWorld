@@ -160,6 +160,14 @@ void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool d
 	}
 }
 
+bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &dim, bool &dir) const {
+	vect_door_stack_t const &doorways(get_doorways_for_room(room, zval));
+	if (doorways.empty()) return 0; // error?
+	dim = doorways.front().dim; // choose first doorway
+	dir = (room.get_center_dim(dim) < doorways.front().get_center_dim(dim));
+	return 1;
+}
+
 void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	// TODO
 	//populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, is_lit, bars_hthick, bars_depth_pos);
@@ -195,11 +203,9 @@ void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, floa
 		break; // there should be only one
 	} // for w
 	// add camera in the corner across from the doorway
-	vect_door_stack_t const &doorways(get_doorways_for_room(room, zval));
+	bool dim(0), dir(0);
 
-	if (doorways.size() == 1) { // should always be true
-		cube_t const &dbc(doorways.front().get_true_bcube());
-		bool const dim(dbc.dy() < dbc.dx()), dir(room.get_center_dim(dim) < dbc.get_center_dim(dim));
+	if (get_room_doorway_dim_dir(room, zval, dim, dir)) { // should always be true
 		float const ceil_zval(zval + get_floor_ceil_gap());
 		float const length(0.09*floor_spacing), width(0.4*length), height(0.5*length);
 		float const wall_pos(room_bounds.d[dim][!dir]), signed_len((dir ? 1.0 : -1.0)*length);
