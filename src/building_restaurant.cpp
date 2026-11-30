@@ -337,14 +337,14 @@ void building_t::add_mall_restaurant_objs(rand_gen_t &rgen, room_t const &room, 
 	if (is_open && has_windows) { // add a blocker for the windows and door
 		cube_t blocker(windows_area);
 		blocker.expand_in_dim(dim, clearance);
-		objs.emplace_back(blocker, TYPE_BLOCKER, room_id, dim, 0, 0, light_amt, SHAPE_CUBE);
+		objs.emplace_back(blocker, TYPE_BLOCKER, room_id, dim, 0, RO_FLAG_INVIS, light_amt, SHAPE_CUBE);
 	}
 	if (leave_end_gaps) { // add end gap blockers
 		for (unsigned d = 0; d < 2; ++d) {
 			cube_t blocker(room);
 			blocker.d[!sdim][!d] = wall.d[!sdim][d];
 			set_wall_width(blocker, fb_split, 1.5*clearance, sdim);
-			objs.emplace_back(blocker, TYPE_BLOCKER, room_id, 0, 0, 0, 1.0);
+			objs.emplace_back(blocker, TYPE_BLOCKER, room_id, 0, 0, RO_FLAG_INVIS, light_amt);
 		}
 	}
 	// populate kitchen and public areas
@@ -385,9 +385,9 @@ cube_t building_t::add_restaurant_counter(cube_t const &wall, bool dim, bool dir
 	// add a collider + blocker around the counter and the windows/entrance
 	cube_t blocker(counter);
 	blocker.z1() = wall.z1();
-	objs.emplace_back(blocker, TYPE_COLLIDER, room_id, dim, RO_FLAG_INVIS,  0, light_amt, SHAPE_CUBE); // for player and people
+	objs.emplace_back(blocker, TYPE_COLLIDER, room_id, dim, RO_FLAG_INVIS, 0, light_amt, SHAPE_CUBE); // for player and people
 	blocker.expand_in_dim(dim, clearance);
-	objs.emplace_back(blocker, TYPE_BLOCKER,  room_id, dim, RO_FLAG_NOCOLL, 0, light_amt, SHAPE_CUBE); // for objects
+	objs.emplace_back(blocker, TYPE_BLOCKER,  room_id, dim, (RO_FLAG_INVIS | RO_FLAG_NOCOLL), 0, light_amt, SHAPE_CUBE); // for objects
 	cube_t place_area(counter);
 	place_area.expand_in_dim(!dim, -wall_thickness); // skip ends, which may be inside the wall trim
 	float const counter_len(place_area.get_sz_dim(!dim));

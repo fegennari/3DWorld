@@ -642,7 +642,7 @@ bool building_t::add_gym_objs(rand_gen_t rgen, room_t &room, float &zval, unsign
 			unsigned const pb_ix(interior->room_geom->punching_bags.size());
 			interior->room_geom->punching_bags.push_back(objs.size());
 			objs.emplace_back(pb,      TYPE_PUNCH_BAG, room_id, 0, 0, 0, tot_light_amt, SHAPE_CYLIN, GRAY_BLACK, pb_ix);
-			objs.emplace_back(blocker, TYPE_BLOCKER,   room_id, 0, 0, 0, tot_light_amt, SHAPE_CYLIN);
+			objs.emplace_back(blocker, TYPE_BLOCKER,   room_id, 0, 0, RO_FLAG_INVIS, tot_light_amt, SHAPE_CYLIN);
 			break; // done
 		} // for n
 	}

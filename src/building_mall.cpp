@@ -2269,7 +2269,7 @@ unsigned building_t::add_mall_store_objs(rand_gen_t rgen, room_t &room, float zv
 		// add door blocker to avoid placing a fishtank in front of the entry doorway
 		cube_t door_blocker(doorway);
 		door_blocker.expand_by_xy(0.25*window_vspace);
-		objs.emplace_back(door_blocker, TYPE_BLOCKER, room_id, 0, 0, 0, light_amt, SHAPE_CUBE);
+		objs.emplace_back(door_blocker, TYPE_BLOCKER, room_id, 0, 0, RO_FLAG_INVIS, light_amt, SHAPE_CUBE);
 		// add a few more fishtanks if there's any extra space along front and back walls
 		unsigned const num_fishtanks(rgen.rand() % 5); // 0-4
 		cube_t place_area(room_area);

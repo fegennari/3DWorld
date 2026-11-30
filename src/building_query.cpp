@@ -2370,7 +2370,7 @@ public:
 				is_ball_type(type) || type == TYPE_PAN || type == TYPE_PG_BEAM || type == TYPE_PLANT_MODEL || type == TYPE_PICTURE || type == TYPE_WINDOW ||
 				type == TYPE_SIGN || type == TYPE_WALL_TRIM || type == TYPE_BLINDS || type == TYPE_PEN || type == TYPE_PENCIL || type == TYPE_HANGER_ROD ||
 				type == TYPE_MONEY || type == TYPE_PHONE || type == TYPE_TPROLL || type == TYPE_SPRAYCAN || type == TYPE_MARKER || type == TYPE_BUTTON || type == TYPE_VALVE ||
-				type == TYPE_SWITCH || type == TYPE_TAPE || type == TYPE_OUTLET || type == TYPE_CURB || type == TYPE_BRK_PANEL || type == TYPE_VENT ||
+				type == TYPE_SWITCH || type == TYPE_TAPE || type == TYPE_OUTLET || type == TYPE_CURB || type == TYPE_BRK_PANEL || type == TYPE_VENT || type == TYPE_BLOCKER ||
 				type == TYPE_BREAKER || type == TYPE_DUCT || type == TYPE_TOY || type == TYPE_VASE || type == TYPE_URN || type == TYPE_STAPLER || type == TYPE_WIND_SILL ||
 				type == TYPE_SPRINKLER || type == TYPE_FEXT_MOUNT || type == TYPE_FEXT_SIGN || type == TYPE_PIZZA_TOP || type == TYPE_TEESHIRT || type == TYPE_PANTS ||
 				type == TYPE_DBG_SHAPE || type == TYPE_POOL_CUE || type == TYPE_WALL_MOUNT || type == TYPE_FALSE_DOOR || type == TYPE_FLASHLIGHT || type == TYPE_CANDLE ||

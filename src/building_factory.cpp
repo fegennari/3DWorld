@@ -1067,7 +1067,7 @@ void building_t::add_industrial_objs(rand_gen_t rgen, room_t const &room, float 
 				objs.emplace_back(fan, TYPE_VENT_FAN, room_id, edim, !dir, RO_FLAG_IN_FACTORY, light_amt, SHAPE_CUBE);
 				cube_t blocker(fan);
 				blocker.translate_dim(edim, dsign*depth); // move into the building; should block sprinkler pipes
-				objs.emplace_back(fan, TYPE_BLOCKER, room_id, edim, !dir, RO_FLAG_NOCOLL, light_amt); // prevent sprinkler pipe from getting too close to the fan
+				objs.emplace_back(fan, TYPE_BLOCKER, room_id, edim, !dir, (RO_FLAG_NOCOLL | RO_FLAG_INVIS), light_amt); // prevent sprinkler pipe from getting too close to the fan
 				++n; // skip the next window if a fan was placed
 			} // for n
 		} // for dir
