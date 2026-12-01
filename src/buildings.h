@@ -2064,6 +2064,7 @@ struct building_t : public building_geom_t {
 	void assign_police_station_rooms(rand_gen_t rgen);
 	bool is_private_single_ent_room(unsigned room_id) const;
 	bool is_private_single_ent_room_on_floor(unsigned room_id, unsigned floor_ix) const;
+	void change_room_door_type(unsigned room_id, unsigned door_type, unsigned floor_mask);
 	void add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool dir, unsigned room_id1, unsigned room_id2);
 	void register_open_ext_door_state(bool camera_near_building, point const &camera_bs, float door_open_dist);
 	int find_ext_door_close_to_point(ext_door_t &door, point const &pos, float dist) const;
@@ -2424,7 +2425,7 @@ private:
 	void end_ext_basement_hallway(extb_room_t &room, cube_t const &conn_bcube, ext_basement_room_params_t &P,
 		float door_width, bool dim, bool dir, unsigned depth, rand_gen_t &rgen);
 	void get_valid_extb_room_end_doors(room_t const &room, float zval, unsigned room_id, float end_pad_ext, cube_with_ix_t doors[2]) const;
-	void add_false_door_to_extb_room_if_needed(room_t const &room, float zval, unsigned room_id);
+	bool add_false_door_to_extb_room_if_needed(room_t const &room, float zval, unsigned room_id);
 	bool is_tunnel_bcube_placement_valid(cube_t const &tunnel_bc) const;
 	bool is_tunnel_placement_valid(point const &p1, point const &p2, float radius) const;
 	void try_extend_tunnel(point &p1, point &p2, float max_extend, float check_radius, unsigned dim, bool dir) const;

@@ -217,7 +217,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 	}
 	++interior->gen_room_details_pass;
 	objs.reserve(tot_num_rooms); // placeholder - there will be more than this many
-	bool const residential(is_residential()), data_center(is_datacenter()), police_stat(is_police_stat());
+	bool const residential(is_residential()), data_center(is_datacenter()), police_stat(is_police_stat()), use_jail_cells(is_prison() || police_stat);
 	bool const chair_color_per_floor(is_school()), no_placed_bathroom(is_industrial() || is_parking() || is_prison());
 	float const extra_bathroom_prob((is_house ? 2.0 : 1.0)*0.02*min((int(tot_num_rooms) - 4), 20));
 	unsigned cand_bathroom(rooms.size()); // start at an invalid value
@@ -816,8 +816,8 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 			bool const allow_br(!is_house || must_be_bathroom || f > 0 || num_floors == 1 || multi_family ||
 				(rgen.rand_float() < 0.33f*(added_living + (added_kitchen_mask&1) + 1))); // bed/bath
 			room_type const cur_rtype(r->get_room_type(f));
+			bool const has_false_door(is_ext_basement && (!use_jail_cells || rgen.rand_bool()) && add_false_door_to_extb_room_if_needed(*r, room_center.z, room_id));
 			bool has_fireplace(0);
-			if (is_ext_basement) {add_false_door_to_extb_room_if_needed(*r, room_center.z, room_id);}
 			
 			if (has_chimney == 2 && !is_basement && is_entry_floor && !added_fireplace) { // handle fireplaces on the first floor
 				has_fireplace = added_fireplace = maybe_add_fireplace_to_room(rgen, *r, blockers, room_center.z, room_id, tot_light_amt);
@@ -1071,9 +1071,15 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 					added_obj = no_whiteboard = is_inter = 1;
 				}
 			}
-			if (!added_obj && is_ext_basement && (is_prison() || is_police_stat() || rgen.rand_bool())) { // jail room 50% of the time, 100% for prisons and police stations
+			if (!added_obj && is_ext_basement && (use_jail_cells || rgen.rand_bool())) { // jail room 50% of the time, 100% for prisons and police stations
 				if (add_basement_jail_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start, is_lit, color, light_ix_assign)) {
 					r->assign_to(RTYPE_JAIL, f);
+					added_obj = no_whiteboard = is_jail = 1;
+				}
+				else if (use_jail_cells && !has_false_door && count_num_int_doors(*r) == 1) { // single jail cell
+					add_police_jail_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+					r->assign_to(RTYPE_JAIL_CELL, f);
+					change_room_door_type(room_id, DOOR_TYPE_JAIL, 0xFF); // change to metal jail door
 					added_obj = no_whiteboard = is_jail = 1;
 				}
 			}

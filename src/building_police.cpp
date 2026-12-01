@@ -93,19 +93,8 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			if (!(c.floor_mask & (1U << f))) continue;
 			room.assign_to((is_holding ? RTYPE_HOLD_CELL : RTYPE_JAIL_CELL), f);
 		}
-		// replace office door with metal door
-		unsigned const door_type(is_holding ? DOOR_TYPE_BARS : DOOR_TYPE_JAIL);
+		change_room_door_type(c.rid, (is_holding ? DOOR_TYPE_BARS : DOOR_TYPE_JAIL), c.floor_mask); // replace office door with metal door
 
-		for (door_stack_t &ds : interior->door_stacks) { // rooms must not be connected with a door
-			if (!ds.is_connected_to_room(c.rid)) continue;
-			ds.type = door_type;
-
-			for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
-				door_t &door(interior->doors[dix]);
-				if (!ds.is_same_stack(door)) break; // moved to a different stack, done
-				door.type = door_type;
-			}
-		} // for ds
 		if (is_holding) { // remove wall section and replace with bars
 			//mark_open_wall()
 		}
@@ -129,6 +118,23 @@ bool building_t::is_private_single_ent_room_on_floor(unsigned room_id, unsigned 
 		if (is_room_adjacent_to_ext_door(room, zval)) return 0;
 	}
 	return 1;
+}
+
+void building_t::change_room_door_type(unsigned room_id, unsigned door_type, unsigned floor_mask) {
+	float const floor_spacing(get_window_vspace());
+	room_t const &room(get_room(room_id));
+
+	for (door_stack_t &ds : interior->door_stacks) { // rooms must not be connected with a door
+		if (!ds.is_connected_to_room(room_id)) continue;
+		ds.type = door_type;
+
+		for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
+			door_t &door(interior->doors[dix]);
+			if (!ds.is_same_stack(door)) break; // moved to a different stack, done
+			if (!(floor_mask & (1U << room.get_floor_containing_zval(door.zc(), floor_spacing)))) continue;
+			door.type = door_type;
+		}
+	} // for ds
 }
 
 // room_id1 is mirrored side, room_id2 is transparent side; dir is viewing dir through back of mirror
@@ -171,7 +177,7 @@ bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &
 void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	bool dim(0), dir(0);
 	if (!get_room_doorway_dim_dir(room, zval, dim, dir)) {assert(0);}
-	bool const sink_on_back_wall(zval < ground_floor_z1); // in basement, where it won't block a window
+	bool const sink_on_back_wall(zval < ground_floor_z1 /*&& !room.is_ext_basement()*/); // in basement, where it won't block a window
 	bool const bed_side(rgen.rand_bool());
 	float const wall_hthick(0.5*get_wall_thickness()), bars_depth_pos(room.d[dim][dir] - (dir ? 1.0 : -1.0)*wall_hthick), bars_hthick(0.4*wall_hthick);
 	cube_t cell(get_room_bounds(room));

@@ -140,7 +140,7 @@ void building_t::get_valid_extb_room_end_doors(room_t const &room, float zval, u
 	} // for dim_vals
 }
 
-void building_t::add_false_door_to_extb_room_if_needed(room_t const &room, float zval, unsigned room_id) {
+bool building_t::add_false_door_to_extb_room_if_needed(room_t const &room, float zval, unsigned room_id) {
 	assert(has_room_geom());
 	cube_with_ix_t doors[2];
 	get_valid_extb_room_end_doors(room, zval, room_id, 0.0, doors); // end_pad_ext=0.0
@@ -165,8 +165,9 @@ void building_t::add_false_door_to_extb_room_if_needed(room_t const &room, float
 		cube_t blocker(door);
 		blocker.d[dim][!dir] = room.d[dim][dir] + (dir ? -1.0 : 1.0)*get_doorway_width(); // add clearance
 		objs.emplace_back(blocker, TYPE_BLOCKER, room_id, dim, dir, RO_FLAG_INVIS);
-		break; // only need to add one
+		return 1; // only need to add one
 	} // for d
+	return 0;
 }
 
 bool building_t::is_tunnel_bcube_placement_valid(cube_t const &tunnel_bc) const {
