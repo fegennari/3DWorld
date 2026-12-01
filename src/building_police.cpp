@@ -152,9 +152,11 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 					door_t &door(interior->doors[dix]);
 					if (!ds.is_same_stack(door)) break; // moved to a different stack, done
 					if (do_swap) {swap(door.conn_room[0], door.conn_room[1]);}
+					door.open_dir = dir;
 					door.z2() = door.z1() + fc_gap; // expand to full height (no gap at top)
 				}
 				if (do_swap) {swap(ds.conn_room[0], ds.conn_room[1]);}
+				ds.open_dir = dir;
 			} // for ds
 		}
 		--num_cand_rem;
