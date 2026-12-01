@@ -31,10 +31,20 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		}
 		cand_rooms.emplace_back(r, num_floors, floor_mask);
 	} // for r
+	// save extb walls stat so that they're properly ordered
+	vect_cube_t extb_walls[2];
+
+	for (unsigned d = 0; d < 2; ++d) {
+		unsigned const ix(interior->extb_walls_start[d]);
+		vect_cube_t &walls(interior->walls[d]);
+		assert(ix <= walls.size());
+		extb_walls[d].insert(extb_walls[d].end(), walls.begin()+ix, walls.end());
+		walls.resize(ix); // remove ext walls
+	}
+	// find adjacent cand rooms that aren't connected to make into {interrogation, viewing} room pairs; stop if there are fewer than 3 cands (int room pair + bathroom)
 	unsigned num_cand_rem(cand_rooms.size());
 	unsigned num_cells[2] = {};
 
-	// find adjacent cand rooms that aren't connected to make into {interrogation, viewing} room pairs; stop if there are fewer than 3 cands (int room pair + bathroom)
 	for (auto r1 = cand_rooms.begin(); r1 != cand_rooms.end() && num_cand_rem >= 3; ++r1) {
 		if (r1->used) continue; // already assigned
 		room_t &room1(get_room(r1->rid));
@@ -62,17 +72,21 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			bool const r1_interr(room1.get_area_xy() > room2.get_area_xy()); // interrogation room is larger than viewing room
 			if (num_cells[r1_interr]++ >= 3) continue; // already have 3 rooms of this type
 			bool const dir(r1_interr ^ (room1.get_center_dim(dim) < room2.get_center_dim(dim)));
+			cube_t wall(shared_area);
+			set_wall_width(wall, shared_area.get_center_dim(dim), 0.5*wall_thick, dim); // set thickness
+			wall.expand_in_dim(!dim, -wall_thick); // shrink off overlapping ends
 			assert(r1->num_floors == r2->num_floors);
 
 			for (unsigned f = 0; f < r1->num_floors; ++f) {
-				if (!(floor_mask & (1U << f))) continue;
+				wall.z1() = shared_area.z1() + f*floor_spacing;
+				wall.z2() = wall.z1() + floor_spacing;
+
+				if (!(floor_mask & (1U << f))) {
+					interior->walls[dim].push_back(wall); // add wall section just for this floor
+					continue;
+				}
 				room1.assign_to((r1_interr ? RTYPE_INTERR  : RTYPE_VIEWING), f);
 				room2.assign_to((r1_interr ? RTYPE_VIEWING : RTYPE_INTERR ), f);
-				cube_t wall(shared_area);
-				wall.z1() += f*floor_spacing;
-				wall.z2()  = wall.z1() + floor_spacing;
-				set_wall_width(wall, shared_area.get_center_dim(dim), 0.5*wall_thick, dim); // set thickness
-				wall.expand_in_dim(!dim, -0.5*wall_thick); // shrink off overlapping ends
 				add_one_way_mirror_to_wall(wall, dim, dir, (r1_interr ? r1->rid : r2->rid), (r1_interr ? r2->rid : r1->rid));
 			} // for f
 			r1->used = r2->used = 1;
@@ -100,6 +114,10 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		}
 		--num_cand_rem;
 	} // for c
+	for (unsigned d = 0; d < 2; ++d) { // restore extb walls
+		interior->extb_walls_start[d] = interior->walls[d].size();
+		vector_add_to(extb_walls[d], interior->walls[d]);
+	}
 }
 
 bool building_t::is_private_single_ent_room(unsigned room_id) const {
@@ -150,20 +168,11 @@ void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool d
 	get_room(room_id1).set_interior_window();
 	get_room(room_id2).set_interior_window(); // is this needed even if we can't look inside?
 	// remove the wall section
-	vect_cube_t &walls(interior->walls[dim]);
-	unsigned const init_walls_end(walls.size());
 	cube_t wall_sub(window);
 	wall_sub.expand_in_dim(dim, wall.get_sz_dim(dim)); // make sure it cuts the entire wall thickness
+	vect_cube_t &walls(interior->walls[dim]);
+	unsigned const init_walls_end(walls.size());
 	subtract_cube_from_cubes(wall_sub, walls);
-
-	if (has_ext_basement() && walls.size() > init_walls_end) { // one wall was added to extended basement range, need to update
-		assert(walls.size() == init_walls_end+1);
-		unsigned &ix(interior->extb_walls_start[dim]);
-		assert(ix < walls.size());
-		walls.insert(walls.begin()+ix, walls.back());
-		walls.pop_back();
-		++ix;
-	}
 }
 
 bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &dim, bool &dir) const {
