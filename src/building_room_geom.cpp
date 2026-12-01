@@ -8386,21 +8386,22 @@ void building_room_geom_t::add_metal_door(door_t const &D, building_t const &bui
 	}
 	for (unsigned dir = 0; dir < 2; ++dir) {
 		if (is_bars && bool(dir) != D.open_dir) continue; // handle is only on the outside of the door
+		float const plate_front(c.d[dim][dir]), hs_sign(handle_side ? 1.0 : -1.0);
 		// add lock plate
 		cube_t plate(c);
 		plate.z1() += 0.41*height; // shrink in Z
 		plate.z2() -= 0.45*height;
 		plate.expand_in_dim(dim, 0.18*thickness); // expand outside door
-		plate.d[!dim][!handle_side] = c.d[!dim][handle_side] - (handle_side ? 1.0 : -1.0)*0.28*width;
+		plate.d[!dim][!handle_side]  = c.d[!dim][handle_side] - hs_sign*0.28*width;
+		plate.d[!dim][ handle_side] += hs_sign*0.002*width; // fix for Z-fighting
 		mat.add_cube_to_verts(plate, plate_color, origin, ((D.open_amt > 0.0) ? 0 : ~get_face_mask(!dim, handle_side))); // draw all faces except inner edge if closed
 		// add door handle
-		float const plate_front(c.d[dim][dir]);
 		cube_t handle(plate);
 		handle.d[dim][!dir] = plate_front;
 		handle.d[dim][ dir] = plate_front + (dir ? 1.0 : -1.0)*0.07*width; // extend outward
 		handle.expand_in_dim(2,    -0.2*plate.dz()); // shrink in Z
 		handle.expand_in_dim(!dim, -0.435*plate.get_sz_dim(!dim)); // shrink width
-		handle.translate_dim(!dim, (handle_side ? 1.0 : -1.0)*0.05*width); // closer to the outside edge
+		handle.translate_dim(!dim, hs_sign*0.05*width); // closer to the outside edge
 		float const handle_thick(0.4*handle.get_sz_dim(!dim));
 		cube_t hbot(handle), htop(handle), hext(handle);
 		hbot.z2() = hext.z1()    = handle.z1() + handle_thick;
