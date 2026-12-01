@@ -16,7 +16,8 @@ struct room_cand_t {
 void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 	assert(interior);
 	// find all rooms that could be interrogation rooms, jail cells, or holding cells
-	float const floor_spacing(get_window_vspace()), wall_thick(get_wall_thickness()), door_width(get_doorway_width());
+	float const floor_spacing(get_window_vspace()), wall_thick(get_wall_thickness()), wall_hthick(0.5*wall_thick);
+	float const door_width(get_doorway_width()), fc_gap(get_floor_ceil_gap());
 	vector<room_cand_t> cand_rooms;
 
 	for (unsigned r = 0; r < interior->rooms.size(); ++r) {
@@ -73,13 +74,13 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			if (num_cells[r1_interr]++ >= 3) continue; // already have 3 rooms of this type
 			bool const dir(r1_interr ^ (room1.get_center_dim(dim) < room2.get_center_dim(dim)));
 			cube_t wall(shared_area);
-			set_wall_width(wall, shared_area.get_center_dim(dim), 0.5*wall_thick, dim); // set thickness
+			set_wall_width(wall, shared_area.get_center_dim(dim), wall_hthick, dim); // set thickness
 			wall.expand_in_dim(!dim, -wall_thick); // shrink off overlapping ends
 			assert(r1->num_floors == r2->num_floors);
 
 			for (unsigned f = 0; f < r1->num_floors; ++f) {
 				wall.z1() = shared_area.z1() + f*floor_spacing;
-				wall.z2() = wall.z1() + floor_spacing;
+				wall.z2() = wall       .z1() +   floor_spacing;
 
 				if (!(floor_mask & (1U << f))) {
 					interior->walls[dim].push_back(wall); // add wall section just for this floor
@@ -110,7 +111,51 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		change_room_door_type(c.rid, (is_holding ? DOOR_TYPE_BARS : DOOR_TYPE_JAIL), c.floor_mask); // replace office door with metal door
 
 		if (is_holding) { // remove wall section and replace with bars
-			//mark_open_wall()
+			bool dim(0), dir(0);
+			if (!get_room_doorway_dim_dir(room, room.zc(), dim, dir, 1)) {assert(0);} // all_floors=1
+			bool const in_basement(room.z1() < ground_floor_z1);
+			cube_t const &part(parts[room.part_id]);
+			cube_t wall_sub(get_room_wall_bounds(room));
+			set_wall_width(wall_sub, room.d[dim][dir], 1.5*wall_thick, dim); // shrink to one wall with some padding to pick up full wall on either side of room
+			if (!in_basement || wall_sub.d[!dim][0] > part.d[!dim][0] + wall_hthick) {wall_sub.d[!dim][0] += wall_hthick;} // add edge strip if not at part/ext wall boundary
+			if (!in_basement || wall_sub.d[!dim][1] < part.d[!dim][1] - wall_hthick) {wall_sub.d[!dim][1] -= wall_hthick;} // add edge strip if not at part/ext wall boundary
+			vect_cube_t &walls(interior->walls[dim]);
+			vect_cube_t walls_clipped; // has gap for the door
+			interior->open_walls.push_back(wall_sub);
+
+			for (cube_t const &w : walls) {
+				if (!w.intersects(wall_sub)) continue;
+				walls_clipped.push_back(w);
+				walls_clipped.back().intersect_with_cube_xy(wall_sub);
+			}
+			assert(walls_clipped.size() == 2);
+			subtract_cube_from_cubes(wall_sub, walls);
+
+			for (unsigned f = 0; f < c.num_floors; ++f) { // add walls for skipped floors back in
+				if (c.floor_mask & (1U << f)) continue; // this floor stays open
+
+				for (cube_t w : walls_clipped) {
+					w.z1() = room.z1() + f*floor_spacing;
+					w.z2() = w   .z1() +   floor_spacing;
+					walls.push_back(wall_sub);
+				}
+			} // for f
+			room.mark_open_wall(dim, dir);
+
+			// find the connected room and mark that as having an open wall as well
+			for (door_stack_t &ds : interior->door_stacks) {
+				if (!ds.is_connected_to_room(c.rid)) continue;
+				get_room(ds.get_conn_room(c.rid)).mark_open_wall(dim, !dir);
+				bool const do_swap(ds.conn_room[0] != c.rid); // make first room the inside cell so that bar textures match
+				
+				for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
+					door_t &door(interior->doors[dix]);
+					if (!ds.is_same_stack(door)) break; // moved to a different stack, done
+					if (do_swap) {swap(door.conn_room[0], door.conn_room[1]);}
+					door.z2() = door.z1() + fc_gap; // expand to full height (no gap at top)
+				}
+				if (do_swap) {swap(ds.conn_room[0], ds.conn_room[1]);}
+			} // for ds
 		}
 		--num_cand_rem;
 	} // for c
@@ -175,8 +220,8 @@ void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool d
 	subtract_cube_from_cubes(wall_sub, walls);
 }
 
-bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &dim, bool &dir) const {
-	vect_door_stack_t const &doorways(get_doorways_for_room(room, zval));
+bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &dim, bool &dir, bool all_floors) const {
+	vect_door_stack_t const &doorways(get_doorways_for_room(room, zval, all_floors));
 	if (doorways.empty()) return 0; // error?
 	dim = doorways.front().dim; // choose first doorway
 	dir = (room.get_center_dim(dim) < doorways.front().get_center_dim(dim));
@@ -197,7 +242,8 @@ void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, 
 }
 
 void building_t::add_holding_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
-	// TODO: similar to add_prison_jail_cell_objs()
+	// TODO: similar to populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
+	//add_prison_jail_cell_objs(rgen, room, zval, room_id, floor_ix, tot_light_amt, objs_start);
 }
 
 void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {

@@ -417,6 +417,9 @@ void building_t::add_prison_jail_cell_objs(rand_gen_t rgen, room_t const &room, 
 	if (rtype == RTYPE_JAIL_CELL) {
 		populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
 	}
+	else if (rtype == RTYPE_HOLD_CELL) {
+		add_holding_cell_objs(rgen, room, zval, room_id, tot_light_amt, objs_start);
+	}
 	else if (rtype == RTYPE_ENTRY) { // front door or courtyard entryway
 		add_commercial_entry_room_objs(rgen, room, zval, room_id, tot_light_amt, objs_start);
 	}

@@ -2488,7 +2488,7 @@ private:
 	int gather_room_placement_blockers(room_t const &room, cube_t const &room_area, unsigned objs_start, vect_cube_t &blockers, bool inc_open_doors=1, bool ignore_chairs=0) const;
 	void get_doorways_for_room(cube_t const &room, float zval, vect_door_stack_t &doorways, bool all_floors=0) const;
 	vect_door_stack_t &get_doorways_for_room(cube_t const &room, float zval, bool all_floors=0) const;
-	bool get_room_doorway_dim_dir(cube_t const &room, float zval, bool &dim, bool &dir) const;
+	bool get_room_doorway_dim_dir(cube_t const &room, float zval, bool &dim, bool &dir, bool all_floors=0) const;
 	bool is_room_an_exit(cube_t const &room, int room_ix, float zval) const;
 	vector3d get_office_chair_size() const;
 	bool add_chair(rand_gen_t &rgen, cube_t const &room, vect_cube_t const &blockers, unsigned room_id, point const &place_pos, colorRGBA const &chair_color, bool dim,

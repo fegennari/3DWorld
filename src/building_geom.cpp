@@ -1898,6 +1898,7 @@ tquad_with_ix_t building_t::set_door_from_cube(cube_t const &c, bool dim, bool d
 					cube_t walls_test_bcube(test_bcube);
 					walls_test_bcube.expand_in_dim(!dim, wall_thickness); // expand slightly to leave a bit of a gap between walls, and space for whiteboards
 					if (has_bcube_int(walls_test_bcube, interior->walls[!dim])) continue; // hits perp wall
+					if (has_bcube_int(walls_test_bcube, interior->open_walls) && !has_bcube_int(c, interior->open_walls)) continue; // handle jail cell bars, etc. but skip orig door int
 					// open doors don't really block the player from entering or exiting stairs since they can be walked through or closed
 					if (interior->is_blocked_by_stairs_or_elevator(test_bcube, 0.0, 0, 1)) continue; // hits stairs or elevator; dmin=0, elevators_only=0, no_check_enter_exit=1
 					if (check_backroom_walls && interior->room_geom->cube_int_backrooms_walls(walls_test_bcube)) continue;

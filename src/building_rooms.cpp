@@ -868,7 +868,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				added_obj = no_plants = 1;
 			}
 			else if (police_stat && cur_rtype == RTYPE_HOLD_CELL && !must_be_bathroom) { // police station hodling cell
-				add_holding_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+				add_prison_jail_cell_objs(rgen, *r, room_center.z, room_id, f, tot_light_amt, objs_start);
 				is_jail = added_obj = no_whiteboard = no_plants = 1;
 			}
 			else if (police_stat && cur_rtype == RTYPE_JAIL_CELL && !must_be_bathroom) { // police station jail cell
