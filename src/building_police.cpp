@@ -134,10 +134,10 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			for (unsigned f = 0; f < c.num_floors; ++f) { // add walls for skipped floors back in
 				if (c.floor_mask & (1U << f)) continue; // this floor stays open
 
-				for (cube_t w : walls_clipped) {
+				for (cube_t &w : walls_clipped) {
 					w.z1() = room.z1() + f*floor_spacing;
 					w.z2() = w   .z1() +   floor_spacing;
-					walls.push_back(wall_sub);
+					walls.push_back(w);
 				}
 			} // for f
 			room.mark_open_wall(dim, dir);
