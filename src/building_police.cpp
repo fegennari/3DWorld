@@ -95,7 +95,6 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			break; // only need one pair for r1
 		} // for r2
 	} // for r1
-	//cout << TXT(interior->rooms.size()) << TXT(cand_rooms.size()) << TXT(num_cand_rem) << endl; // TESTING
 
 	// any remaining private rooms can be made into jail cells or holding cells
 	for (room_cand_t const &c : cand_rooms) {
@@ -130,6 +129,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			}
 			assert(walls_clipped.size() == 2);
 			subtract_cube_from_cubes(wall_sub, walls);
+			bool is_mixed_stack(0);
 
 			for (unsigned f = 0; f < c.num_floors; ++f) { // add walls for skipped floors back in
 				if (c.floor_mask & (1U << f)) continue; // this floor stays open
@@ -139,13 +139,14 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 					w.z2() = w   .z1() +   floor_spacing;
 					walls.push_back(w);
 				}
+				is_mixed_stack = 1;
 			} // for f
-			room.mark_open_wall(dim, dir);
+			room.mark_open_wall(dim, dir); // maybe not on all floors, but okay
 
 			// find the connected room and mark that as having an open wall as well
 			for (door_stack_t &ds : interior->door_stacks) {
 				if (!ds.is_connected_to_room(c.rid)) continue;
-				get_room(ds.get_conn_room(c.rid)).mark_open_wall(dim, !dir);
+				get_room(ds.get_conn_room(c.rid)).mark_open_wall(dim, !dir); // maybe not on all floors, but okay
 				bool const do_swap(ds.conn_room[0] != c.rid); // make first room the inside cell so that bar textures match
 				
 				for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
@@ -154,9 +155,10 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 					if (do_swap) {swap(door.conn_room[0], door.conn_room[1]);}
 					door.open_dir = dir;
 					door.z2() = door.z1() + fc_gap; // expand to full height (no gap at top)
-				}
+				} // for dix
 				if (do_swap) {swap(ds.conn_room[0], ds.conn_room[1]);}
-				ds.open_dir = dir;
+				ds.open_dir   = dir;
+				ds.split_type = is_mixed_stack;
 			} // for ds
 		}
 		--num_cand_rem;

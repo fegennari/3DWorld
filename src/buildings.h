@@ -1357,6 +1357,7 @@ colorRGBA const door_colors[NUM_DOOR_TYPES] = {WHITE, GRAY, GRAY, WHITE};
 
 struct door_base_t : public cube_t {
 	bool dim=0, open_dir=0, hinge_side=0, on_stairs=0;
+	bool split_type=0; // for police stations, etc. where stacks are a mix of normal office doors and jail/metal doors; for door stack but put here for packing
 	uint8_t flags=0, type=DOOR_TYPE_STD;
 	uint16_t conn_room[2]={}; // rooms on each side of the door
 

@@ -2334,6 +2334,16 @@ void building_t::add_wall_and_door_trim() { // and window trim
 	float const door_top_gap(fc_gap - get_int_door_height()), door_top_twidh(max(trim_thickness, door_top_gap));
 
 	for (door_stack_t const &ds : interior->door_stacks) {
+		if (ds.split_type) { // split stack door; iterate over individual doors
+			for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
+				door_t &door(interior->doors[dix]);
+				if (!ds.is_same_stack(door)) break; // moved to a different stack, done
+				if (door.is_bars()) continue;
+				bool const draw_top(door_top_gap > door_top_twidh);
+				add_trim_for_door_or_int_window(door, trim_color, door.dim, draw_top, 0, door_trim_width, door_top_twidh, door_trim_exp, window_vspacing, 0.0); // draw_bot_trim=0
+			} // for dix
+			continue;
+		}
 		if (ds.on_stairs || ds.is_bars()) continue; // no frame for stairs or jail bars door; skip
 		bool const draw_top(ds.get_mult_floor() || door_top_gap > door_top_twidh);
 
@@ -2343,7 +2353,7 @@ void building_t::add_wall_and_door_trim() { // and window trim
 		else {
 			add_trim_for_door_or_int_window(ds, trim_color, ds.dim, draw_top, 0, door_trim_width, door_top_twidh, door_trim_exp, window_vspacing, 0.0); // draw_bot_trim=0
 		}
-	}
+	} // for ds
 	// handle interior windows similar to interior doors, except we also draw bottom trim
 	for (cube_t const &w : interior->int_windows) {
 		bool const dim(w.dy() < w.dx()), is_in_mall(has_mall() && w.z2() < ground_floor_z1), draw_top_edge(is_in_mall);
