@@ -293,5 +293,13 @@ void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, floa
 
 void building_t::add_police_viewing_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	point const place_pos(room.xc(), room.yc(), zval);
-	add_table_and_chairs(rgen, room, vect_cube_t(), room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 1, 0, 0, 1); // plastic table with 2 chairs
+	vect_room_object_t &objs(interior->room_geom->objs);
+	unsigned const table_ix(objs.size());
+	
+	if (add_table_and_chairs(rgen, room, vect_cube_t(), room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 1, 0, 0, 1) > 0) { // plastic table with 2 chairs
+		// add a phone on the table
+		room_object_t const &table(objs[table_ix]);
+		assert(table.type == TYPE_TABLE);
+		if (place_phone_on_obj(rgen, table, room_id, tot_light_amt, rgen.rand_bool(), rgen.rand_bool())) {objs[table_ix].flags |= RO_FLAG_ADJ_TOP;}
+	}
 }
