@@ -246,8 +246,16 @@ void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, 
 }
 
 void building_t::add_holding_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
-	// TODO: similar to populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
-	//add_prison_jail_cell_objs(rgen, room, zval, room_id, floor_ix, tot_light_amt, objs_start);
+	// add benches along the walls
+	float const floor_spacing(get_window_vspace()), max_len(min(1.0*floor_spacing, 0.8*min(room.dx(), room.dy()))), bench_height(0.22*floor_spacing);
+	vector3d const bench_sz(rgen.rand_uniform(0.7, 0.9), rgen.rand_uniform(0.8, 1.0)*max_len/bench_height, 1.0); // D, W, H
+	unsigned const num_benches((rgen.rand() % 5) + 4); // 4-8
+	cube_t bench_area(get_room_wall_bounds(room));
+	bench_area.expand_by_xy(-0.25*get_wall_thickness()); // add more of a gap between walls
+
+	for (unsigned n = 0; n < num_benches; ++n) {
+		if (!place_obj_along_wall(TYPE_BENCH, room, bench_height, bench_sz, rgen, zval, room_id, tot_light_amt, bench_area, objs_start, 1.0, 1)) break;
+	}
 }
 
 void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
