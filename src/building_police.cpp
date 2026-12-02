@@ -264,7 +264,7 @@ void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, floa
 		mirror.d[dim][ dir] = wall_edge;
 		mirror.d[dim][!dir] = wall_edge - (dir ? 1.0 : -1.0)*0.25*wall_thick;
 		// flag RO_FLAG_IN_MALL + get_trim_color() to give it a frame?
-		objs.emplace_back(mirror, TYPE_MIRROR, room_id, dim, !dir, RO_FLAG_NOCOLL, tot_light_amt, SHAPE_CUBE);
+		objs.emplace_back(mirror, TYPE_MIRROR, room_id, dim, !dir, (RO_FLAG_NOCOLL | RO_FLAG_IN_JAIL), tot_light_amt, SHAPE_CUBE);
 		room.set_has_mirror();
 		// add wall below the mirror
 		cube_t wall(w);

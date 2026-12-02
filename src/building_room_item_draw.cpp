@@ -2450,6 +2450,10 @@ void building_room_geom_t::draw(brg_batch_draw_t *bbd, shader_t &s, shader_t &am
 		if (inc_small && !cube_map_ref) {mats_alpha_sm.draw(bbd_in, s, shadow_only, reflection_pass, check_clip_cube);} // bottles, fishtanks, etc.
 		indexed_vao_manager_with_shadow_t::post_render();
 	}
+	if (shadow_only && building.is_police_stat()) {
+		// police station interior windows still cast shadows due to the mirror; inefficient, but there are only a few of these
+		for (cube_t const &w : building.interior->int_windows) {draw_cube_verts_only(w);}
+	}
 	draw_bcube_xlate = zero_vector;
 }
 
