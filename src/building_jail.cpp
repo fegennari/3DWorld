@@ -1270,11 +1270,12 @@ void building_t::add_jail_cell_bars(cube_t const &cell, cube_t door_bc, unsigned
 		interior->room_geom->objs.emplace_back(bars, TYPE_JAIL_BARS, room_id, !dim, dir, 0, tot_light_amt, SHAPE_CUBE, color, parent_room_id);
 	}
 }
-
+// Note: dim is for the bed/side, not the front/back
 void building_t::populate_jail_cell(rand_gen_t &rgen, cube_t const &cell, cube_t const &place_area, float zval, unsigned room_id, float tot_light_amt,
 	bool dim, bool dir, bool bed_side, bool sink_on_back_wall, float bars_hthick, float bars_depth_pos)
 {
 	float const floor_spacing(get_window_vspace()), wall_thick(get_wall_thickness()), dsign(dir ? 1.0 : -1.0), bss(bed_side ? 1.0 : -1.0);
+	bool const add_table(place_area.get_sz_dim(!dim) > 1.6*floor_spacing && classify_room_wall(get_room(room_id), zval, dim, !bed_side, 0) != ROOM_WALL_EXT); // not against window/bars
 	vect_room_object_t &objs(interior->room_geom->objs);
 	// add bed; use place_area so that it doesn't clip a window frame
 	cube_t bed(place_area);
@@ -1342,7 +1343,9 @@ void building_t::populate_jail_cell(rand_gen_t &rgen, cube_t const &cell, cube_t
 			objs.emplace_back(sink, TYPE_SINK, room_id, !dim, !dir, 0, tot_light_amt);
 		}
 		else { // sink on side wall
-			set_wall_width(sink, ts_space.get_center_dim(!dim), 0.5*width, !dim);
+			float sink_pos(ts_space.get_center_dim(!dim));
+			if (add_table) {sink_pos += dsign*0.4*floor_spacing;} // move closer to the back
+			set_wall_width(sink, sink_pos, 0.5*width, !dim);
 			sink.d[dim][bed_side] = ts_space.d[dim][!bed_side] + bss*depth;
 			objs.emplace_back(sink, TYPE_SINK, room_id, dim, bed_side, 0, tot_light_amt);
 		}
@@ -1355,6 +1358,23 @@ void building_t::populate_jail_cell(rand_gen_t &rgen, cube_t const &cell, cube_t
 			maybe_against_window = (fabs(ts_space.d[sdim][sdir] - part.d[sdim][sdir]) < wall_thick && classify_room_wall(room, zval, sdim, sdir, 0) == ROOM_WALL_EXT);
 		}
 		if (!maybe_against_window) {add_bathroom_plumbing(objs.back());}
+	}
+	if (add_table) { // add table and chair on side opposite bed, attached to the wall
+		unsigned const draw_faces(~get_face_mask(dim, !bed_side)); // skip face against wall
+		float const wall_edge(place_area.d[dim][!bed_side]);
+		float table_pos(ts_space.get_center_dim(!dim));
+		if (!sink_on_back_wall) {table_pos -= dsign*0.45*floor_spacing;} // move closer to the front
+		cube_t table(place_area), chair(place_area);
+		table.z2() = zval + 0.38*floor_spacing; // set height
+		table.z1() = table.z2() - 0.7*wall_thick; // set thickness
+		chair.z2() = zval + 0.22*floor_spacing; // set height
+		chair.z1() = chair.z2() - 0.7*wall_thick; // set thickness
+		table.d[dim][bed_side] = wall_edge + bss*0.35*floor_spacing; // set depth
+		chair.d[dim][bed_side] = wall_edge + bss*0.30*floor_spacing; // set depth
+		set_wall_width(table, table_pos, 0.5*0.38*floor_spacing, !dim); // set width
+		set_wall_width(chair, (table_pos + dsign*0.32*floor_spacing), 0.5*0.20*floor_spacing, !dim); // set width; move closer to the back
+		objs.emplace_back(table, TYPE_METAL_BAR, room_id, dim, bed_side, 0, tot_light_amt, SHAPE_CUBE, LT_GRAY, draw_faces);
+		objs.emplace_back(chair, TYPE_METAL_BAR, room_id, dim, bed_side, 0, tot_light_amt, SHAPE_CUBE, LT_GRAY, draw_faces);
 	}
 }
 
