@@ -47,10 +47,9 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		walls.resize(ix); // remove ext walls
 	}
 	// find adjacent cand rooms that aren't connected to make into {interrogation, viewing} room pairs; stop if there are fewer than 3 cands (int room pair + bathroom)
-	unsigned num_cand_rem(cand_rooms.size());
-	unsigned num_cells[2] = {};
+	unsigned num_cand_rem(cand_rooms.size()), num_int_rooms(0), num_cells[2] = {};
 
-	for (auto r1 = cand_rooms.begin(); r1 != cand_rooms.end() && num_cand_rem >= 3; ++r1) {
+	for (auto r1 = cand_rooms.begin(); r1 != cand_rooms.end() && num_cand_rem >= 3 && num_int_rooms < 3; ++r1) {
 		if (r1->used) continue; // already assigned
 		room_t &room1(get_room(r1->rid));
 		cube_t r1_exp(room1);
@@ -75,7 +74,6 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			bool const dim(shared_area.dy() < shared_area.dx()); // wall dim separating rooms
 			if (shared_area.get_sz_dim(!dim) < 4.0*wall_thick + 1.5*door_width) continue; // wall too short
 			bool const r1_interr(room1.get_area_xy() > room2.get_area_xy()); // interrogation room is larger than viewing room
-			if (num_cells[r1_interr]++ >= 3) continue; // already have 3 rooms of this type
 			bool const dir(r1_interr ^ (room1.get_center_dim(dim) < room2.get_center_dim(dim)));
 			cube_t wall(shared_area);
 			set_wall_width(wall, shared_area.get_center_dim(dim), wall_hthick, dim); // set thickness
@@ -96,6 +94,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			} // for f
 			r1->used = r2->used = 1;
 			num_cand_rem -= 2;
+			++num_int_rooms;
 			break; // only need one pair for r1
 		} // for r2
 	} // for r1
@@ -106,6 +105,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		if (c.used) continue; // interrogation or viewing room from above
 		room_t &room(get_room(c.rid));
 		bool const is_holding(room.get_area_xy() > 4.0*floor_spacing*floor_spacing); // larger rooms are holding cells
+		if (room.z1() >= ground_floor_z1 && num_cells[is_holding]++ >= 3) continue; // already have 3 rooms of this type; basements don't count
 
 		for (unsigned f = 0; f < c.num_floors; ++f) {
 			if (!(c.floor_mask & (1U << f))) continue;
@@ -197,6 +197,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 bool building_t::is_private_single_ent_room(unsigned room_id) const {
 	room_t const &room(get_room(room_id));
 	if (room.has_elevator || room.is_hallway || room.is_sec_bldg || room.open_wall_mask || room.has_stairs == 255) return 0;
+	if (has_parking_garage && room.part_id == (uint8_t)basement_part_ix) return 0; // skip parking garage
 	if (count_num_int_doors(room) > 1) return 0;
 	if (has_bcube_int_no_adj(room, interior->wall_clip_cubes)) return 0; // may not need to test; doesn't consider floor
 	return 1;
