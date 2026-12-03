@@ -161,6 +161,19 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 				ds.split_type = is_mixed_stack;
 			} // for ds
 		}
+		else { // cell; make sure metal door opens outward; okay to change for floors that aren't cells
+			for (door_stack_t &ds : interior->door_stacks) {
+				if (!ds.is_connected_to_room(c.rid)) continue;
+				bool const open_dir(room.get_center_dim(ds.dim) < ds.get_center_dim(ds.dim));
+
+				for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
+					door_t &door(interior->doors[dix]);
+					if (!ds.is_same_stack(door)) break; // moved to a different stack, done
+					door.open_dir = open_dir;
+				}
+				ds.open_dir = open_dir;
+			} // for ds
+		}
 		--num_cand_rem;
 	} // for c
 	for (unsigned d = 0; d < 2; ++d) { // restore extb walls
