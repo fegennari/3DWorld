@@ -4217,6 +4217,12 @@ unsigned room_assignment_t::count_room_of_type(room_type type) const {
 	for (unsigned n = 0; n < NUM_RTYPE_SLOTS; ++n) {num += (rtype[n] == type);}
 	return num;
 }
+bool room_assignment_t::has_assigned_rtype() const {
+	for (unsigned n = 0; n < NUM_RTYPE_SLOTS; ++n) {
+		if (rtype[n] != RTYPE_NOTSET) return 1;
+	}
+	return 0;
+}
 
 room_t::room_t(cube_t const &c, unsigned p, unsigned nl, bool is_hallway_, bool is_office_, bool is_sec_bldg_, uint8_t interior_) :
 	cube_t(c), is_hallway(is_hallway_), is_office(is_office_), is_sec_bldg(is_sec_bldg_),

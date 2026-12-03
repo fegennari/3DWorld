@@ -640,6 +640,7 @@ public:
 	room_type get_room_type (unsigned floor) const {return rtype[wrap_room_floor(floor)];}
 	bool     has_room_of_type  (room_type type) const;
 	unsigned count_room_of_type(room_type type) const;
+	bool has_assigned_rtype() const;
 
 	void set_has_center_stairs() {flags |= ROOM_FLAG_CSTAIRS ;}
 	void set_office_floorplan () {flags |= ROOM_FLAG_OFF_FP  ;}

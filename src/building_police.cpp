@@ -184,6 +184,9 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		}
 		--num_cand_rem;
 	} // for c
+	for (room_t &room : interior->rooms) { // flag some rooms as offices
+		if (room.z1() >= ground_floor_z1 && !room.is_hallway && !room.has_stairs && !room.has_elevator && !room.is_sec_bldg && !room.has_assigned_rtype()) {room.is_office = 1;}
+	}
 	for (unsigned d = 0; d < 2; ++d) { // restore extb walls
 		interior->extb_walls_start[d] = interior->walls[d].size();
 		vector_add_to(extb_walls[d], interior->walls[d]);
