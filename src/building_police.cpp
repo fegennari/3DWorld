@@ -21,9 +21,13 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 	vector<room_cand_t> cand_rooms;
 
 	for (unsigned r = 0; r < interior->rooms.size(); ++r) {
-		room_t const &room(get_room(r));
-		if (room.is_ext_basement())         continue; // leave these for jail cells
-		if (!is_private_single_ent_room(r)) continue;
+		room_t &room(get_room(r));
+		if (room.is_ext_basement()) continue; // leave these for jail cells
+
+		if (!is_private_single_ent_room(r)) {
+			if (room.z1() >= ground_floor_z1 && !room.is_hallway && !room.has_stairs && !room.has_elevator && !room.is_sec_bldg) {room.is_office = 1;} // maybe make an office
+			continue;
+		}
 		unsigned const num_floors(round_fp(room.dz()/floor_spacing));
 		unsigned floor_mask(0);
 
@@ -184,9 +188,6 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 		}
 		--num_cand_rem;
 	} // for c
-	for (room_t &room : interior->rooms) { // flag some rooms as offices
-		if (room.z1() >= ground_floor_z1 && !room.is_hallway && !room.has_stairs && !room.has_elevator && !room.is_sec_bldg && !room.has_assigned_rtype()) {room.is_office = 1;}
-	}
 	for (unsigned d = 0; d < 2; ++d) { // restore extb walls
 		interior->extb_walls_start[d] = interior->walls[d].size();
 		vector_add_to(extb_walls[d], interior->walls[d]);

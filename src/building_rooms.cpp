@@ -240,8 +240,8 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 			if (r->is_sec_bldg) continue; // garage/shed excluded - not a normal room
 			if (has_basement() && r->part_id == (int)basement_part_ix)   continue; // skip the basement
 			if (min(r->dx(), r->dy()) < MIN_BATHROOM_SZ*window_vspacing) continue; // too small
-			if (r->has_tall_ceil(window_vspacing)) continue; // no tall ceiling rooms
-			if (is_police_stat() && r->get_room_type(0) != RTYPE_NOTSET) continue; // pre-assigned to another room type (cell, interrogation, viewing)
+			if (r->has_tall_ceil(window_vspacing))                       continue; // no tall ceiling rooms
+			if (is_police_stat() && r->has_assigned_rtype())             continue; // pre-assigned to another room type (cell, interrogation, viewing)
 			unsigned const num_floors(calc_num_floors_room(*r, window_vspacing, floor_thickness));
 
 			// find best bathroom with no hard size constraints;
