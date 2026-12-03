@@ -152,8 +152,8 @@ unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, v
 	float rand_place_off, float tot_light_amt, unsigned max_chairs, bool use_tall_table, int wooden_or_plastic, int chair_rand_add, bool is_rest, bool add_all_chairs)
 {
 	bool const use_bar_stools(use_tall_table), is_store(room.is_store());
-	float const table_rscale(use_tall_table ? 0.12 : 0.18);
-	float const window_vspacing(get_window_vspace()), room_pad(room.is_store() ? 0.0f : max(4.0f*get_wall_thickness(), get_min_front_clearance_inc_people()));
+	float const window_vspacing(get_window_vspace()), table_rscale(use_tall_table ? 0.12 : 0.18);
+	float room_pad(room.is_store() ? 0.0f : max(4.0f*get_wall_thickness(), get_min_front_clearance_inc_people()));
 	vector2d const room_sz(room.get_size_xy());
 	bool const long_dim(room_sz.x < room_sz.y);
 	// use a long table for a large room 50% of the time
@@ -187,6 +187,18 @@ unsigned building_t::add_table_and_chairs(rand_gen_t rgen, room_t const &room, v
 		vector3d const old_table_sz(table_sz);
 		table_sz.x = table_sz.y = table_rscale*window_vspacing*(is_rest ? 1.2 : 1.0);
 		table.expand_by(table_sz - old_table_sz);
+
+		if (room_pad > 0.0 && !is_valid_placement_for_room(table, room, blockers, 1, vector2d(room_pad, room_pad))) { // still doesn't fit; try moving against a wall opposite the door
+			vect_door_stack_t const &doorways(get_doorways_for_room(room, place_pos.z)); // get interior doors
+			if (doorways.size() != 1) return 0; // only handling single door case
+			door_stack_t const &ds(doorways.front());
+			bool const dim(ds.dim), dir(place_pos[dim] < ds.get_center_dim(dim));
+			if (place_pos[dim] != room.get_center_dim(dim)) return 0; // if place pos is intentionally off-center, fail
+			room_pad *= 0.25;
+			float const delta(room.d[dim][!dir] - table.d[dim][!dir] + (dir ? 1.0 : -1.0)*1.1*room_pad);
+			table.translate_dim(dim, delta);
+			table_pos[dim] += delta;
+		}
 	}
 	if (!is_valid_placement_for_room(table, room, blockers, 1, vector2d(room_pad, room_pad))) return 0; // check proximity to doors and collision with blockers
 	//if (door_path_checker_t().check_door_path_blocked(table, get_room(room_id), room_id, table_pos.z, *this)) return 0; // optional, but may want to allow for kitchens/dining
