@@ -141,12 +141,27 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 				}
 				is_mixed_stack = 1;
 			} // for f
-			room.mark_open_wall(dim, dir); // maybe not on all floors, but okay
-
 			// find the connected room and mark that as having an open wall as well
+			cube_t test_cube(wall_sub);
+			test_cube.expand_in_dim(dim, 2.0*wall_thick);
+			unsigned num_adj_rooms(0);
+
+			for (room_t &r : interior->rooms) {
+				if (!r.intersects_no_adj(test_cube)) continue;
+				r.mark_open_wall(dim, (dir ^ (r != room))); // maybe not on all floors, but okay
+				++num_adj_rooms;
+			}
+			if (num_adj_rooms > 2) { // find interior walls splitting this room and add edges to them; bottom trim has small gaps though
+				for (cube_t const &wall : interior->walls[!dim]) {
+					if (!wall.intersects(test_cube)) continue;
+					cube_t new_seg(wall);
+					new_seg.intersect_with_cube(test_cube);
+					walls.push_back(new_seg);
+				}
+			}
+			// make doors open outward with correct conn dir for textures to match the bars, and expand doors to full height
 			for (door_stack_t &ds : interior->door_stacks) {
 				if (!ds.is_connected_to_room(c.rid)) continue;
-				get_room(ds.get_conn_room(c.rid)).mark_open_wall(dim, !dir); // maybe not on all floors, but okay
 				bool const do_swap(ds.conn_room[0] != c.rid); // make first room the inside cell so that bar textures match
 				
 				for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
