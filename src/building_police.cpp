@@ -162,17 +162,16 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			// make doors open outward with correct conn dir for textures to match the bars, and expand doors to full height
 			for (door_stack_t &ds : interior->door_stacks) {
 				if (!ds.is_connected_to_room(c.rid)) continue;
+				interior->set_door_stack_open_dir(ds, dir);
 				bool const do_swap(ds.conn_room[0] != c.rid); // make first room the inside cell so that bar textures match
 				
 				for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
 					door_t &door(interior->doors[dix]);
 					if (!ds.is_same_stack(door)) break; // moved to a different stack, done
 					if (do_swap) {swap(door.conn_room[0], door.conn_room[1]);}
-					door.open_dir = dir;
 					door.z2() = door.z1() + fc_gap; // expand to full height (no gap at top)
 				} // for dix
 				if (do_swap) {swap(ds.conn_room[0], ds.conn_room[1]);}
-				ds.open_dir   = dir;
 				ds.split_type = is_mixed_stack;
 			} // for ds
 		}
@@ -180,14 +179,8 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			for (door_stack_t &ds : interior->door_stacks) {
 				if (!ds.is_connected_to_room(c.rid)) continue;
 				bool const open_dir(room.get_center_dim(ds.dim) < ds.get_center_dim(ds.dim));
-
-				for (unsigned dix = ds.first_door_ix; dix < interior->doors.size(); ++dix) {
-					door_t &door(interior->doors[dix]);
-					if (!ds.is_same_stack(door)) break; // moved to a different stack, done
-					door.open_dir = open_dir;
-				}
-				ds.open_dir = open_dir;
-			} // for ds
+				interior->set_door_stack_open_dir(ds, open_dir);
+			}
 		}
 		--num_cand_rem;
 	} // for c
@@ -213,6 +206,27 @@ bool building_t::is_private_single_ent_room_on_floor(unsigned room_id, unsigned 
 		if (is_room_adjacent_to_ext_door(room, zval)) return 0;
 	}
 	return 1;
+}
+
+void building_interior_t::set_door_stack_open_dir(door_stack_t &ds, bool open_dir) {
+	if (ds.open_dir == open_dir) return; // already correct
+	ds.open_dir = open_dir;
+	// swap hinge side if swapping open dir causes this door to intersect another door
+	cube_t const open_bcube(ds.get_open_door_path_bcube());
+	bool swap_hinge_side(0);
+
+	for (door_stack_t &ds2 : door_stacks) {
+		if (ds2 == ds) continue; // skip self
+		if (ds2.get_open_door_path_bcube().intersects_no_adj(open_bcube)) {swap_hinge_side = 1; break;}
+	}
+	ds.hinge_side ^= swap_hinge_side;
+
+	for (unsigned dix = ds.first_door_ix; dix < doors.size(); ++dix) {
+		door_t &door(doors[dix]);
+		if (!ds.is_same_stack(door)) break; // moved to a different stack, done
+		door.open_dir    = open_dir;
+		door.hinge_side ^= swap_hinge_side;
+	}
 }
 
 void building_t::change_room_door_type(unsigned room_id, unsigned door_type, unsigned floor_mask) {
