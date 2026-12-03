@@ -137,7 +137,8 @@ bool city_obj_placer_t::maybe_place_gas_station(road_plot_t const &plot, unsigne
 			cw.d[!dim][ ent_dir] -= (ent_dir ? 1.0 : -1.0)*0.75*len_delta; // shrink more on entrance side to make room for pedestrians
 			cw.d[!dim][!ent_dir] += (ent_dir ? 1.0 : -1.0)*0.25*len_delta;
 		}
-		uint8_t const btype(rgen.rand_bool() ? CITY_BLDG_CARWASH : CITY_BLDG_SERVICE);
+		bool const is_car_wash(rgen.rand_bool());
+		uint8_t const btype(is_car_wash ? CITY_BLDG_CARWASH : CITY_BLDG_SERVICE);
 		city_bldg_t const building(cw, dim, dir, ent_dir, plot_ix, bldgs.size(), btype, rgen);
 		cube_t const place_bc(building.bcube_with_extras);
 
@@ -169,7 +170,7 @@ bool city_obj_placer_t::maybe_place_gas_station(road_plot_t const &plot, unsigne
 					new_bcubes.push_back(driveway);
 				}
 			}
-			if (add_cars && building.btype == CITY_BLDG_SERVICE) { // add some cars to service stations since they don't use dynamic cars
+			if (add_cars && !is_car_wash) { // add some cars to service stations since they don't use dynamic cars
 				car_t car;
 				setup_parked_car(car, city_id, plot_ix);
 				car.dim = dim;
@@ -183,6 +184,9 @@ bool city_obj_placer_t::maybe_place_gas_station(road_plot_t const &plot, unsigne
 					bldgs.back().reserve_lane(n); // will never be un-reserved
 					bldgs.back().enable_light(n);
 				}
+			}
+			if (!is_car_wash && building_obj_model_loader.is_model_valid(OBJ_MODEL_CAR_BAT)) { // add car batteries to service stations
+				// TODO
 			}
 			add_cube_to_colliders_and_blockers(place_bc, colliders, new_bcubes);
 		}
@@ -2208,6 +2212,9 @@ void city_obj_placer_t::place_residential_plot_objects(road_plot_t const &plot, 
 			}
 		} // for dw
 	}
+	if (building_obj_model_loader.is_model_valid(OBJ_MODEL_MAIL_DROPBOX)) {
+		// TODO: add mail dropboxes to some plots
+	}
 	// add house walls with ivy as dividers
 	vect_wall_with_windows_t house_walls;
 	get_ivy_house_walls_for_plot(plot, house_walls, rgen);
@@ -2522,6 +2529,7 @@ void city_obj_placer_t::place_birds(cube_t const &city_bcube, rand_gen_t &rgen) 
 	add_objs_top_center(picnics,   0, 0, 1, unused, bird_locs, rgen);
 	add_objs_top_center(clines,    0, 0, 1, unused, bird_locs, rgen);
 	add_objs_top_center(pgates,    0, 0, 1, unused, bird_locs, rgen);
+	add_objs_top_center(dropboxes, 0, 0, 1, unused, bird_locs, rgen);
 	// bb_hoops? pos would need to be closer to the front than center
 
 	for (sign_t const &sign : signs) {
@@ -2856,6 +2864,8 @@ void city_obj_placer_t::gen_parking_and_place_objects(vector<road_plot_t> &plots
 	bball_groups   .create_groups(bballs,    all_objs_bcube);
 	pfloat_groups  .create_groups(pfloats,   all_objs_bcube);
 	brack_groups   .create_groups(bike_racks,all_objs_bcube);
+	dropbox_groups .create_groups(dropboxes, all_objs_bcube);
+	car_bat_groups .create_groups(car_bats,  all_objs_bcube);
 	if (skyway.valid) {all_objs_bcube.assign_or_union_with_cube(skyway.bcube);}
 	if (add_parking_lots && frame_counter <= 1) {cout << "parking lots: " << parking_lots.size() << ", spaces: " << num_spaces << ", filled: " << filled_spaces << endl;}
 }
@@ -3198,6 +3208,8 @@ void city_obj_placer_t::draw_detail_objects(draw_state_t &dstate, int shadow_onl
 	draw_objects(elevators, wwe_groups,      dstate, 0.15, shadow_only, 0); // draw first pass opaque geometry
 	draw_objects(ug_elevs,  uge_groups,      dstate, 0.20, shadow_only, 0);
 	draw_objects(bike_racks,brack_groups,    dstate, 0.08, shadow_only, 1);
+	draw_objects(dropboxes, dropbox_groups,  dstate, 0.12, shadow_only, 1);
+	draw_objects(car_bats,  car_bat_groups,  dstate, 0.03, shadow_only, 1);
 	draw_objects(gstations, gass_groups,     dstate, 0.25, shadow_only, 1);
 	draw_objects(bldgs,     bldg_groups,     dstate, 0.25, shadow_only, 1);
 	draw_objects(park_wfs,  park_wf_groups,  dstate, 0.08, shadow_only, 1);
@@ -3420,8 +3432,9 @@ bool city_obj_placer_t::proc_sphere_coll(point &pos, point const &p_last, vector
 	if (proc_vector_sphere_coll(clines,    cline_groups,    pos, p_last, radius, xlate, cnorm)) return 1;
 	if (proc_vector_sphere_coll(sculptures,sculpt_groups,   pos, p_last, radius, xlate, cnorm)) return 1;
 	if (proc_vector_sphere_coll(bike_racks,brack_groups,    pos, p_last, radius, xlate, cnorm)) return 1;
+	if (proc_vector_sphere_coll(dropboxes, dropbox_groups,  pos, p_last, radius, xlate, cnorm)) return 1;
 	// Note: no coll with tree_planters or tree_dirts because the tree coll should take care of it;
-	// no coll with hcaps, manholes, sewers, tcones, flowers, pladders, bballs, pfloats, pigeons, ppaths, or birds
+	// no coll with hcaps, manholes, sewers, tcones, flowers, pladders, bballs, pfloats, car_bats, pigeons, ppaths, or birds
 	return had_coll;
 }
 
