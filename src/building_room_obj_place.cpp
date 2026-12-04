@@ -2544,9 +2544,12 @@ bool building_t::add_interrogation_objs(rand_gen_t rgen, room_t const &room, flo
 		}
 	}
 	if (!added_chair) return 0;
+	// add a car battery along the wall for torture
+	cube_t const place_area(get_room_bounds_inside_trim(room));
+	place_model_along_wall(OBJ_MODEL_CAR_BAT, TYPE_CAR_BAT, room, 0.1, rgen, zval, room_id, tot_light_amt, place_area, objs_start);
 	// add bucket(s)
 	unsigned const num_buckets((rgen.rand() % 3) + 1); // 1-3
-	add_buckets_to_room(rgen, get_walkable_room_bounds(room), zval, room_id, tot_light_amt, objs_start, num_buckets);
+	add_buckets_to_room(rgen, place_area, zval, room_id, tot_light_amt, objs_start, num_buckets);
 	// add a ladder leaning against the wall
 	if (rgen.rand_bool()) {add_ladder_to_room(rgen, room, zval, room_id, tot_light_amt, objs_start);}
 	return 1;
@@ -2586,16 +2589,20 @@ void building_t::add_paint_cans_to_room(rand_gen_t &rgen, cube_t place_area, flo
 	} // for n
 }
 
-void building_t::add_garage_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt) {
+void building_t::add_garage_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt) { // for houses
 	vect_room_object_t &objs(interior->room_geom->objs);
-
+	unsigned const objs_start(objs.size());
+	
+	if (rgen.rand_bool()) { // maybe add a car battery along a wall
+		place_model_along_wall(OBJ_MODEL_CAR_BAT, TYPE_CAR_BAT, room, 0.1, rgen, zval, room_id, tot_light_amt, get_room_bounds_inside_trim(room), objs_start);
+	}
 	if (!enable_parked_cars() || (rgen.rand()&3) == 0) { // 75% of garages have cars
 		if (building_obj_model_loader.is_model_valid(OBJ_MODEL_BICYCLE) && rgen.rand_bool()) { // if no car, add a bike 50% of the time
 			cube_t place_area(get_walkable_room_bounds(room));
 			unsigned const bike_id(objs.size());
 			
 			if (place_model_along_wall(OBJ_MODEL_BICYCLE, TYPE_GBIKE, room, 0.45, rgen, zval, room_id, tot_light_amt,
-				place_area, objs.size(), 1.0, 4, 0, WHITE, 0, 0, 0, 1)) // sideways
+				place_area, objs_start, 1.0, 4, 0, WHITE, 0, 0, 0, 1)) // sideways
 			{
 				objs[bike_id].dir = rgen.rand_bool(); // random dir
 			}
