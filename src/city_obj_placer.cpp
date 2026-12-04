@@ -1252,6 +1252,20 @@ void city_obj_placer_t::place_detail_objects(road_plot_t &plot, vect_cube_t &blo
 			} // for dir
 		} // for dim
 	}
+	// place mail dropboxes at the edges of 25% of plots
+	if (!is_park && (plot_ix & 3) == 0 && building_obj_model_loader.is_model_valid(OBJ_MODEL_MAIL_DROPBOX)) {
+		float const height(0.25*car_length), dist_from_road(-0.15*height - sidewalk_width);
+		bool const dim(rgen.rand_bool()), dir(rgen.rand_bool());
+		point pos(0.0, 0.0, plot.z2());
+		pos[!dim] = plot.d[!dim][0] + rgen.rand_uniform(0.2, 0.8)*plot.get_sz_dim(!dim);
+		pos[ dim] = plot.d[dim][dir] - (dir ? 1.0 : -1.0)*dist_from_road; // move into the sidewalk along the road
+		mail_dropbox_t const dbox(pos, height, dim, !dir);
+		
+		if (check_pt_and_place_blocker(pos, blockers, dbox.radius, 1.5*dbox.radius)) {
+			dropbox_groups.add_obj(dbox, dropboxes);
+			colliders.push_back(dbox.bcube);
+		}
+	}
 	// place dumpsters in city blocks
 	if (!plot.is_residential_not_park() && have_buildings() && building_obj_model_loader.is_model_valid(OBJ_MODEL_DUMPSTER)) {
 		vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_DUMPSTER)); // W, D, H
@@ -2211,9 +2225,6 @@ void city_obj_placer_t::place_residential_plot_objects(road_plot_t const &plot, 
 				}
 			}
 		} // for dw
-	}
-	if (building_obj_model_loader.is_model_valid(OBJ_MODEL_MAIL_DROPBOX)) {
-		// TODO: add mail dropboxes to some plots
 	}
 	// add house walls with ivy as dividers
 	vect_wall_with_windows_t house_walls;
@@ -3208,7 +3219,7 @@ void city_obj_placer_t::draw_detail_objects(draw_state_t &dstate, int shadow_onl
 	draw_objects(elevators, wwe_groups,      dstate, 0.15, shadow_only, 0); // draw first pass opaque geometry
 	draw_objects(ug_elevs,  uge_groups,      dstate, 0.20, shadow_only, 0);
 	draw_objects(bike_racks,brack_groups,    dstate, 0.08, shadow_only, 1);
-	draw_objects(dropboxes, dropbox_groups,  dstate, 0.12, shadow_only, 1);
+	draw_objects(dropboxes, dropbox_groups,  dstate, 0.09, shadow_only, 1);
 	draw_objects(car_bats,  car_bat_groups,  dstate, 0.03, shadow_only, 1);
 	draw_objects(gstations, gass_groups,     dstate, 0.25, shadow_only, 1);
 	draw_objects(bldgs,     bldg_groups,     dstate, 0.25, shadow_only, 1);

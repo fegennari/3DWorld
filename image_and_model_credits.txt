@@ -84,3 +84,5 @@ School Bus: https://sketchfab.com/3d-models/1995-ford-b-series-school-bus-dbadab
 Floor Lamp: https://sketchfab.com/3d-models/lamp-2b14055dc8054ec79b4d0d7e8f00be1e
 Rubber duck: https://sketchfab.com/3d-models/rubber-duck-f1de4fc390db4266a509b9739350512a
 Unicorn float: https://sketchfab.com/3d-models/white-unicorn-pool-float-db2cf9d2a14448a58dfdd7fd653d8dac
+Mail Dropbox: https://sketchfab.com/3d-models/mail-box-520e22c73d68489db26ec8dcc102b8c5
+Car Battery: https://sketchfab.com/3d-models/car-battery-728462a4f3f744008bd2c702604bb95c
