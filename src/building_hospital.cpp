@@ -672,14 +672,13 @@ bool building_t::add_lab_room_objs(rand_gen_t rgen, room_t &room, float zval, un
 	float const floor_spacing(get_window_vspace());
 	vector2d const room_sz(room.get_size_xy());
 	bool const dim(room_sz.x < room_sz.y); // long dim
-	cube_t place_area(get_walkable_room_bounds(room)), avoid;
-	place_area.expand_by_xy(-get_trim_thickness());
+	cube_t const place_area(get_room_bounds_inside_trim(room));
 	vect_room_object_t &objs(interior->room_geom->objs);
 	colorRGBA const &chair_color(chair_colors[rgen.rand() % NUM_CHAIR_COLORS]);
 	// try to add a metal table
 	float const room_len(room_sz[dim]), room_width(room_sz[!dim]), table_z2(zval + 0.3*floor_spacing);
 	bool added_table(0), table_dim(!dim), table_dir(0), chair_sides[2]={1,1};
-	cube_t table;
+	cube_t table, avoid;
 
 	if (room_width > 2.5*floor_spacing && room_len > 3.0*floor_spacing) { // large room; add a central table
 		float const table_len(min(0.5f*room_len, (room_len - 2.2f*floor_spacing))), table_width(min(0.4f*table_len, 0.5f*floor_spacing));

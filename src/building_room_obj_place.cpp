@@ -2507,8 +2507,7 @@ void building_t::add_play_room_objs(rand_gen_t rgen, room_t const &room, float z
 }
 void building_t::add_art_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	// in addition to table, chairs, desk, etc.
-	cube_t place_area(get_walkable_room_bounds(room));
-	place_area.expand_by_xy(-get_trim_thickness());
+	cube_t place_area(get_room_bounds_inside_trim(room));
 	unsigned const num(1 + rgen.rand_bool()); // 1-2
 	for (unsigned n = 0; n < num; ++n) {place_model_along_wall(OBJ_MODEL_EASEL, TYPE_EASEL, room, 0.8, rgen, zval, room_id, tot_light_amt, place_area, objs_start, 2.0);}
 }
@@ -2712,8 +2711,7 @@ void building_t::add_basement_clutter_objs(rand_gen_t rgen, room_t const &room, 
 	bool const add_papers (!no_papers && rgen.rand_float() < 0.50); // 50% of rooms (paper trash)
 	bool const add_glass  (              rgen.rand_float() < 0.65); // 65% of the time
 	bool const add_cigarettes(is_prison() ? (rgen.rand_float() < 0.5) : 0);
-	cube_t place_area(get_walkable_room_bounds(room));
-	place_area.expand_by(-get_trim_thickness()); // add some extra padding
+	cube_t const place_area(get_room_bounds_inside_trim(room));
 	add_floor_clutter_and_trash(rgen, room, place_area, zval, room_id, tot_light_amt, objs_start, add_bottles, add_trash, add_papers, add_glass, add_cigarettes);
 }
 void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &room, cube_t place_area, float zval, unsigned room_id,
@@ -4453,8 +4451,7 @@ bool building_t::hang_pictures_whiteboard_chalkboard_in_room(rand_gen_t rgen, ro
 void building_t::add_plants_to_room(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start, unsigned num) {
 	if (num == 0) return;
 	float const window_vspacing(get_window_vspace());
-	cube_t place_area(get_walkable_room_bounds(room));
-	place_area.expand_by(-get_trim_thickness()); // shrink to leave a small gap
+	cube_t const place_area(get_room_bounds_inside_trim(room));
 	zval += 1.1*get_flooring_thick(); // move up slightly to avoid z-fighting of bottom when the dirt is taken
 	
 	for (unsigned n = 0; n < num; ++n) {

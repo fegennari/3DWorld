@@ -238,8 +238,7 @@ bool building_t::add_bathroom_objs(rand_gen_t rgen, room_t &room, float &zval, u
 		// place a tub, but not in office buildings; placed before the sink because it's the largest and the most limited in valid locations;
 		// skip for the last 5 iterations so that we can add a sink instead
 		if (!no_tub && add_shower_tub && n < 15 && (!is_basement || rgen.rand_bool())) { // 50% of the time if in the basement
-			cube_t place_area_tub(room_bounds);
-			place_area_tub.expand_by(-get_trim_thickness()); // just enough to prevent z-fighting and intersecting the wall trim
+			cube_t const place_area_tub(get_room_bounds_inside_trim(room)); // just enough to prevent z-fighting and intersecting the wall trim
 			unsigned const tub_obj_ix(objs.size());
 		
 			if (place_model_along_wall(OBJ_MODEL_TUB, TYPE_TUB, room, tub_height_factor, rgen, zval, room_id, tot_light_amt, place_area_tub, objs_start, 0.4)) {

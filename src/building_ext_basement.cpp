@@ -365,8 +365,7 @@ void building_t::add_ceiling_tile_objects(rand_gen_t rgen) {
 	for (ceiling_space_t const &cs : interior->ceiling_spaces) {
 		vector3d const cs_sz(cs.get_size());
 		room_t const &room(get_room(cs.room_ix));
-		cube_t place_area(get_walkable_room_bounds(room));
-		place_area.expand_by_xy(-get_trim_thickness());
+		cube_t const place_area(get_room_bounds_inside_trim(room));
 		miss_tiles.clear();
 		pipe_avoid.clear();
 		light_bcs .clear();

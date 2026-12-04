@@ -260,8 +260,7 @@ bool building_t::add_office_utility_objs(rand_gen_t rgen, room_t const &room, fl
 
 bool building_t::add_furnace_to_room(rand_gen_t &rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	float const floor_spacing(get_window_vspace());
-	cube_t place_area(get_walkable_room_bounds(room));
-	place_area.expand_by(-get_trim_thickness());
+	cube_t place_area(get_room_bounds_inside_trim(room));
 	place_area.z1() = zval;
 
 	for (unsigned n = 0; n < 100; ++n) { // 100 tries
@@ -290,8 +289,7 @@ bool building_t::add_boiler_to_room(rand_gen_t &rgen, room_t const &room, float 
 	float const boiler_height(rgen.rand_uniform(0.5, 0.65)*floor_spacing), boiler_len(rgen.rand_uniform(1.5, 1.8)*boiler_height), boiler_width(boiler_height);
 	if (boiler_len > 0.6*min(room.dx(), room.dy())) return 0; // room too narrow for boiler
 	vector3d const boiler_sz(boiler_len, boiler_width, boiler_height);
-	cube_t place_area(get_walkable_room_bounds(room));
-	place_area.expand_by(-get_trim_thickness());
+	cube_t const place_area(get_room_bounds_inside_trim(room));
 	auto &objs(interior->room_geom->objs);
 	unsigned const boiler_obj_ix(objs.size());
 	if (!place_obj_along_wall(TYPE_BOILER, room, boiler_height, boiler_sz, rgen, zval, room_id, tot_light_amt, place_area,

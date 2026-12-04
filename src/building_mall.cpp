@@ -2400,8 +2400,7 @@ void building_t::add_clothing_rack(cube_t const &rack, unsigned room_id, bool di
 }
 
 void building_t::add_mall_back_hallway_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float light_amt) {
-	cube_t room_bounds(get_walkable_room_bounds(room));
-	room_bounds.expand_by_xy(-get_trim_thickness()); // not needed?
+	cube_t const room_bounds(get_room_bounds_inside_trim(room));
 	vector2d const room_sz(room_bounds.get_size_xy());
 	bool const dim(room_sz.x < room_sz.y); // long dim
 	float const one_inch(get_one_inch());
