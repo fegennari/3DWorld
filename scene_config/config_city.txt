@@ -356,7 +356,7 @@ city picnic_table_model  ../models/picnic_table.glb                   0 0 0  -1 
 city statue_model        ../models/statues/angel_statue.glb           0 0 0  -1 -1 0    1 1.0 1.0
 city statue_model        ../models/statues/angel_old_marble.glb       0 0 0  -1 -1 0    1 1.0 1.0
 city mail_dropbox_model  ../models/mail_dropbox.glb                   0 0 0  -1 -1 90   1 1.0 1.0
-city car_battery_model   ../models/car_battery.glb                    0 0 0  -1 -1 0    1 1.0 1.0
+city car_battery_model   ../models/car_battery.glb                    0 0 0  -1 -1 90   1 1.0 1.0
 
 # animated bird model
 #city model_anim_scale 100.0 # model animations are scaled by 100 for some reason; this is only needed for the FBX version

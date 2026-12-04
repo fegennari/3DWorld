@@ -185,8 +185,10 @@ bool city_obj_placer_t::maybe_place_gas_station(road_plot_t const &plot, unsigne
 					bldgs.back().enable_light(n);
 				}
 			}
-			if (!is_car_wash && building_obj_model_loader.is_model_valid(OBJ_MODEL_CAR_BAT)) { // add car batteries to service stations
-				// TODO
+			if (!is_car_wash) { // add car batteries to service stations
+				vector<car_battery_t> batteries; // need a temporary so that we can call add_obj() on each one
+				building.add_car_batteries(batteries, rgen);
+				for (car_battery_t const &b : batteries) {car_bat_groups.add_obj(b, car_bats);}
 			}
 			add_cube_to_colliders_and_blockers(place_bc, colliders, new_bcubes);
 		}

@@ -3118,6 +3118,27 @@ void city_bldg_t::add_lights(vector3d const &xlate, cube_t &lights_bcube, bool n
 	if (!has_daytime_lights && !night_mode) return; // daytime lights only
 	obj_with_roof_pavement_lights_t::add_lights(xlate, lights_bcube, 0.6, lights, cached_smaps, light_clip_cubes, num_lanes, 0); // car_is_using=0
 }
+void city_bldg_t::add_car_batteries(vector<car_battery_t> &batteries, rand_gen_t &rgen) const {
+	if (btype != CITY_BLDG_SERVICE) return; // error?
+	if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_CAR_BAT)) return;
+	vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_CAR_BAT)); // D, W, H
+	float const height(0.025*city_params.road_width), hwidth(0.5*height*sz.y/sz.z), hdepth(0.5*height*sz.x/sz.z), wall_thick(0.04*get_depth());
+	unsigned const num_batteries(2 + (rgen.rand() & 3)); // 2-5
+	point bpos(0.0, 0.0, bcube.z1());
+
+	for (unsigned n = 0; n < num_batteries; ++n) {
+		bool const bdim(rgen.rand_bool()), bdir((bdim == dim) ? !dir : rgen.rand_bool()); // side or back wall
+		cube_t place_area(bcube);
+		place_area.expand_in_dim( bdim, -(hdepth + wall_thick));
+		place_area.expand_in_dim(!bdim, -(hwidth + wall_thick));
+		bpos[!bdim] = rgen.rand_uniform(place_area.d[!bdim][0], place_area.d[!bdim][1]); // random pos along wall
+		bpos[ bdim] = place_area.d[bdim][bdir] - (bdir ? 1.0 : -1.0)*0.5*hdepth; // near wall
+		car_battery_t const bat(bpos, height, bdim, !bdir);
+		bool bad_place(0);
+		for (car_battery_t const &b : batteries) {bad_place |= b.bcube.intersects(bat.bcube);}
+		if (!bad_place) {batteries.push_back(bat);}
+	} // for n
+}
 driveway_t city_bldg_t::get_entrance_for_lane(unsigned lane_ix) const { // single entrance driveway, but stop pos is per-lane
 	assert(lane_ix < num_lanes);
 	assert(has_exit()); // can't enter if there's no exit; also uses the exit lane to get road pos

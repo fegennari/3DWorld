@@ -585,6 +585,7 @@ struct city_bldg_t : public obj_with_roof_pavement_lights_t, public reservable_t
 	void draw(draw_state_t &dstate, city_draw_qbds_t &qbds, float dist_scale, bool shadow_only) const;
 	bool proc_sphere_coll(point &pos_, point const &p_last, float radius_, point const &xlate, vector3d *cnorm) const;
 	void add_lights(vector3d const &xlate, cube_t &lights_bcube, bool night_mode) const;
+	void add_car_batteries(vector<car_battery_t> &batteries, rand_gen_t &rgen) const;
 	// car lane management logic
 	driveway_t get_entrance_for_lane(unsigned lane_ix) const;
 	driveway_t get_exit_lane() const;
