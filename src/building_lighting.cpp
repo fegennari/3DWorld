@@ -527,7 +527,7 @@ void building_t::gather_interior_cubes(vect_colored_cube_t &cc, cube_t const &ex
 			}
 		}
 		else if (type == TYPE_CUBICLE) { // cubicle - use actual drawn cubes
-			cube_t all_sides[5], surfaces[3];
+			cube_t all_sides[5], surfaces[3]; // {side1, side2, front1, front2, back, surface1, surface2, surface3}
 			get_cubicle_parts(*c, all_sides, all_sides+2, all_sides[4], surfaces);
 			add_colored_cubes(all_sides, 5, texture_color(get_carpet_tid(*c)).modulate_with(c->color), cc); // sides + fronts + back
 			add_colored_cubes(surfaces,  3, texture_color(MARBLE_TEX        ).modulate_with(LT_GRAY ), cc);

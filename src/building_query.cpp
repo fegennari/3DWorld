@@ -860,7 +860,7 @@ bool check_stall_collision(room_object_t const &c, point &pos, point const &p_la
 	return check_cubes_collision(cubes, num_cubes, pos, p_last, radius, cnorm);
 }
 bool check_cubicle_collision(room_object_t const &c, point &pos, point const &p_last, float radius, vector3d *cnorm) {
-	cube_t cubes[8];
+	cube_t cubes[8]; // {side1, side2, front1, front2, back, surface1, surface2, surface3}
 	get_cubicle_parts(c, cubes, cubes+2, cubes[4], cubes+5);
 	return check_cubes_collision(cubes, 8, pos, p_last, radius, cnorm);
 }
@@ -2961,7 +2961,7 @@ void building_t::get_room_obj_cubes(room_object_t const &c, point const &pos, ve
 		lg_cubes.insert(lg_cubes.end(), cubes, cubes+get_toilet_cubes(c, cubes));
 	}
 	else if (type == TYPE_CUBICLE) {
-		cube_t cubes[8];
+		cube_t cubes[8]; // {side1, side2, front1, front2, back, surface1, surface2, surface3}
 		get_cubicle_parts(c, cubes, cubes+2, cubes[4], cubes+5);
 		lg_cubes.insert(lg_cubes.end(), cubes, cubes+8); // add all cubes
 	}
@@ -3185,7 +3185,7 @@ int building_t::check_line_coll_expand(point const &p1, point const &p2, float r
 				if (line_int_cubes_exp(p1, p2, cubes, num, expand)) return 9;
 			}
 			else if (c->type == TYPE_CUBICLE) {
-				cube_t cubes[8];
+				cube_t cubes[8]; // {side1, side2, front1, front2, back, surface1, surface2, surface3}
 				get_cubicle_parts(*c, cubes, cubes+2, cubes[4], cubes+5);
 				if (line_int_cubes_exp(p1, p2, cubes, 8, expand)) return 9; // check all surfaces
 			}

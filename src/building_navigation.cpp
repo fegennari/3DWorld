@@ -1778,7 +1778,7 @@ void building_interior_t::get_avoid_cubes(vect_cube_t &avoid, point const &start
 			}
 		}
 		if (c->type == TYPE_CUBICLE) {
-			cube_t cubes[8];
+			cube_t cubes[8]; // {side1, side2, front1, front2, back, surface1, surface2, surface3}
 			get_cubicle_parts(*c, cubes, cubes+3, cubes[2], cubes+5);
 			avoid.insert(avoid.end(), cubes, cubes+(same_as_player ? 3 : 8)); // add all cubes, but sides and back only if chasing player
 			continue;

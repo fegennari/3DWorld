@@ -653,17 +653,18 @@ void building_t::add_desk_objects(rand_gen_t &rgen, unsigned desk_obj_ix, colorR
 	}
 }
 
-bool building_t::add_computer_to_desk(cube_t const &desk, unsigned desk_obj_ix, bool dim, bool dir, rand_gen_t &rgen, unsigned room_id, float tot_light_amt, float sz_scale) {
+int building_t::add_computer_to_surface(cube_t const &desk, bool dim, bool dir, rand_gen_t &rgen, unsigned room_id, float tot_light_amt,
+	float sz_scale, float back_edge_space, bool add_tower)
+{
 	if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_TV)) return 0;
 	// add a computer monitor using the TV model
 	vect_room_object_t &objs(interior->room_geom->objs);
-	assert(desk_obj_ix < objs.size());
 	vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_TV)); // D, W, H
 	float const desk_height(desk.dz()), desk_depth(desk.get_sz_dim(dim)), dsign(dir ? -1.0 : 1.0);
 	float const tv_height(1.1*sz_scale*desk_height), tv_hwidth(0.5*tv_height*sz.y/sz.z), tv_depth(tv_height*sz.x/sz.z), center(desk.get_center_dim(!dim));
 	cube_t tv;
 	set_cube_zvals(tv, desk.z2(), desk.z2()+tv_height);
-	tv.d[dim][ dir] = desk.d[dim][dir] + dsign*0.25*desk_depth; // 25% of the way from the wall
+	tv.d[dim][ dir] = desk.d[dim][dir] + dsign*back_edge_space*desk_depth; // <back_edge_space> of the way from the wall
 	tv.d[dim][!dir] = tv  .d[dim][dir] + dsign*tv_depth;
 	set_wall_width(tv, center, tv_hwidth, !dim);
 	objs.emplace_back(tv, TYPE_MONITOR, room_id, dim, !dir, RO_FLAG_NOCOLL, tot_light_amt, SHAPE_SHORT, BLACK); // monitors are shorter than TVs
@@ -676,7 +677,7 @@ bool building_t::add_computer_to_desk(cube_t const &desk, unsigned desk_obj_ix, 
 	keyboard.d[dim][ dir] = keyboard.d[dim][!dir] - dsign*kbd_depth;
 	set_wall_width(keyboard, center, kbd_hwidth, !dim);
 	objs.emplace_back(keyboard, TYPE_KEYBOARD, room_id, dim, !dir, RO_FLAG_NOCOLL, tot_light_amt); // add as white, will be drawn with gray/black texture
-	
+
 	if (rgen.rand_float() < 0.75) { // add a mouse on the right side of the desk 75% of the time, if there's space
 		bool const  mp_dir(dim ^ dir ^ 1);
 		float const mp_width(1.6*kbd_depth), mp_depth(1.25*kbd_depth), mp_height(1.8*kbd_height); // height includes the mouse
@@ -695,6 +696,7 @@ bool building_t::add_computer_to_desk(cube_t const &desk, unsigned desk_obj_ix, 
 			if (rgen.rand_float() < 0.1) {objs.back().taken_level = 1;} // 10% chance of no mouse
 		}
 	}
+	if (!add_tower) return 1;
 	// add a computer tower under the desk
 	float const cheight(0.75*sz_scale*desk_height), cwidth(0.44*cheight), cdepth(0.9*cheight); // fixed AR=0.44 to match the texture
 	bool const comp_side(rgen.rand_bool());
@@ -702,13 +704,18 @@ bool building_t::add_computer_to_desk(cube_t const &desk, unsigned desk_obj_ix, 
 	cube_t computer;
 	set_cube_zvals(computer, desk.z1(), desk.z1()+cheight);
 	set_wall_width(computer, pos, 0.5*cwidth, !dim);
-	computer.d[dim][ dir] = desk    .d[dim][dir] + dsign*0.5*cdepth;
+	computer.d[dim][ dir] = desk    .d[dim][dir] + dsign*2.0*back_edge_space*cdepth; // back edge
 	computer.d[dim][!dir] = computer.d[dim][dir] + dsign*cdepth;
 	objs.emplace_back(computer, TYPE_COMPUTER, room_id, dim, !dir, RO_FLAG_NOCOLL, tot_light_amt);
-	room_object_t &desk_obj(objs[desk_obj_ix]);
+	return (comp_side + 1);
+}
+bool building_t::add_computer_to_desk(cube_t const &desk, unsigned desk_obj_ix, bool dim, bool dir, rand_gen_t &rgen, unsigned room_id, float tot_light_amt, float sz_scale) {
+	int const ret(add_computer_to_surface(desk, dim, dir, rgen, room_id, tot_light_amt, sz_scale, 0.25, 1)); // back_edge_space=0.25, add_tower=1
+	if (ret == 0) return 0;
+	room_object_t &desk_obj(interior->room_geom->get_room_object_by_index(desk_obj_ix));
 	desk_obj.flags |= RO_FLAG_ADJ_TOP; // flag so that we don't place other objects on this desk
 	// force even/odd-ness of obj_id based on comp_side so that we know what side to put the drawers on so that they don't intersect the computer
-	if (bool(desk_obj.obj_id & 1) == comp_side) {++desk_obj.obj_id;}
+	if (bool(desk_obj.obj_id & 1) == (ret == 2)) {++desk_obj.obj_id;}
 	return 1;
 }
 
@@ -809,7 +816,7 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 	float const rlength(room_bounds.get_sz_dim(long_dim)), rwidth(room_bounds.get_sz_dim(!long_dim)), midpoint(room_bounds.get_center_dim(!long_dim));
 	if (rwidth < 2.5*floor_spacing || rlength < 3.5*floor_spacing) return 0; // not large enough
 	float const front_clearance(get_min_front_clearance_inc_people());
-	float const target_width(rgen.rand_uniform(0.8, 0.88)*floor_spacing), max_depth(0.5*(rwidth - 1.2*front_clearance));
+	float const target_width(rgen.rand_uniform(0.8, 0.88)*floor_spacing), max_depth(0.5*(rwidth - 1.2*front_clearance)), cube_height(0.425*floor_spacing);
 	unsigned const num_cubes(floor(rlength/target_width)); // >= 3, but usually >= 4
 	float const cube_width(rlength/num_cubes), cube_depth(min(cube_width*rgen.rand_uniform(0.8, 1.2), min(1.2f*target_width, max_depth))); // not quite square
 	float const trashcan_z1(zval + 1.1*get_flooring_thick()); // slightly above the flooring/rug to avoid z-fighting
@@ -818,9 +825,10 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 	cube_t const &part(get_part_for_room(room));
 	vect_room_object_t &objs(interior->room_geom->objs);
 	bool const has_office_chair(building_obj_model_loader.is_model_valid(OBJ_MODEL_OFFICE_CHAIR));
+	bool const has_monitor     (building_obj_model_loader.is_model_valid(OBJ_MODEL_TV));
 	float lo_pos(room_bounds.d[long_dim][0]), chair_height(0.0), chair_radius(0.0);
 	cube_t c;
-	set_cube_zvals(c, zval, zval+0.425*floor_spacing);
+	set_cube_zvals(c, zval, zval+cube_height);
 	bool added_cube(0);
 
 	if (has_office_chair) {
@@ -853,9 +861,19 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 				get_cubicle_parts(objs[cubicle_obj_id], sides, fronts, back, surfaces);
 				bool has_cup(0), has_trashcan(0);
 
+				if (has_monitor && rgen.rand_bool()) { // add computer monitor 50% of the time
+					cube_t &surface(surfaces[rgen.rand() % 3]);
+					bool const dim(surface.dy() < surface.dx()), dir(surface.get_center_dim(dim) < c.get_center_dim(dim)); // short dim + dir faces interior
+					bool const add_tower(rgen.rand_bool());
+					cube_t place_area(surface);
+					place_area.z1() = zval; // extend down to the floor
+					add_computer_to_surface(place_area, dim, !dir, rgen, room_id, tot_light_amt, 1.0, 0.1, add_tower); // sz_scale=1.0, back_edge_space=0.1
+					surface.set_to_zeros(); // clear so that we don't try to place anything else here below
+				}
 				for (unsigned n = 0; n < 3; ++n) { // add objects to/under cubicle desk surfaces
 					bool const sdim(long_dim ^ (n == 2)), sdir((n == 2) ? !dir : bool(!n));
 					cube_t const &surface(surfaces[n]);
+					if (surface.is_all_zeros()) continue; // monitor already placed there
 					unsigned const pp_start(objs.size());
 					if (rgen.rand_float() < 0.6) {add_papers_to_surface      (surface, sdim,  sdir, 4, rgen, room_id, tot_light_amt);} // 0-4
 					if (rgen.rand_float() < 0.6) {add_pens_pencils_to_surface(surface, sdim, !sdir, 2, rgen, room_id, tot_light_amt);} // 0-2

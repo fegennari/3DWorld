@@ -2511,6 +2511,8 @@ private:
 		unsigned objs_start, bool is_basement, unsigned desk_ix=0, bool no_computer=0, bool force_computer=0, bool add_phone=0, bool not_tall=0, int against_window_mode=2);
 	void add_desk_objects(rand_gen_t &rgen, unsigned desk_obj_ix, colorRGBA const &chair_color, room_t const &room,
 		vect_cube_t const &blockers, bool add_computer=0, bool add_phone=0, float comp_sz_scale=1.0);
+	int add_computer_to_surface(cube_t const &desk, bool dim, bool dir, rand_gen_t &rgen, unsigned room_id, float tot_light_amt,
+		float sz_scale, float back_edge_space, bool add_tower);
 	bool add_computer_to_desk (cube_t const &desk, unsigned desk_obj_ix, bool dim, bool dir, rand_gen_t &rgen, unsigned room_id, float tot_light_amt, float sz_scale=1.0);
 	void add_papers_to_surface(cube_t const &c, bool dim, bool dir, unsigned max_num, rand_gen_t &rgen, unsigned room_id, float tot_light_amt, cube_t const &avoid=cube_t());
 	void add_pens_pencils_to_surface(cube_t const &c, bool dim, bool dir, unsigned max_num, rand_gen_t &rgen, unsigned room_id, float tot_light_amt, cube_t const &avoid=cube_t());
