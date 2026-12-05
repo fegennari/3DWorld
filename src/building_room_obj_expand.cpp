@@ -1346,7 +1346,7 @@ void building_room_geom_t::get_shelfrack_objects(room_object_t const &c, vect_ro
 				if (add_models_mode || books_only) continue; // not model or book
 				rand_gen_t rgen2(rgen); // local rgen so that we get the same outcome for either value of add_models_model
 
-				if (n == 0) { // bottom shelf, add pizza; box can't be opened by the player
+				if (n == 0) { // bottom shelf, add pizza; box can't be opened by the player; really should be frozen though
 					add_pizza_box_stack(shelf, c.dim, dir, flags, c.room_id, c.light_amt, objects, rgen);
 					continue;
 				}
@@ -1357,6 +1357,8 @@ void building_room_geom_t::get_shelfrack_objects(room_object_t const &c, vect_ro
 					add_rows_of_bottles_or_cans(rgen2, c, shelf, height_val, depth, no_alcohol, objects, RO_FLAG_ON_SRACK);
 					continue;
 				}
+				// TYPE_MILK? needs to be refrigerated, maybe not
+				// TYPE_JAR? TYPE_FOOD_TUB?
 			} // end food
 			// items grouped into sections
 			unsigned const num_sections(min(unsigned(0.75*length/depth), (3U + (rgen.rand()&3)))); // 3-6
@@ -1477,7 +1479,7 @@ void building_room_geom_t::get_shelfrack_objects(room_object_t const &c, vect_ro
 				}
 				else if (category == RETAIL_ELECTRONICS) { // electronics
 					bool can_have_monitors_lamps(num_shelves <= 3); // if there are more than 3 shelves, there isn't enough space for monitors and lamps
-					unsigned const type_ix(rgen2.rand() % (can_have_monitors_lamps ? 4 : 2));
+					unsigned const type_ix(rgen2.rand() % (can_have_monitors_lamps ? 5 : 3));
 
 					if (type_ix == 0) { // computers
 						if (add_models_mode) continue; // not model
@@ -1489,19 +1491,28 @@ void building_room_geom_t::get_shelfrack_objects(room_object_t const &c, vect_ro
 						float const lwidth(depth*rgen2.rand_uniform(0.7, 0.75)), ldepth(0.7*lwidth), lheight(0.06*lwidth);
 						add_row_of_cubes(c, section, lwidth, ldepth, lheight, 0.15, TYPE_LAPTOP, flags, objects, rgen2, dir, 0, 2); // stacked up to 3 high
 					}
-					else if (type_ix == 2) { // monitors
+					else if (type_ix == 2) { // car batteries; do they really belong in the electronics section?
+						if (!add_models_mode) continue; // not adding models
+						if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_CAR_BAT)) continue;
+						vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_CAR_BAT)); // D, W, H
+						float const bheight((num_shelves/8.0)*height), bwidth(bheight*sz.y/sz.z), bdepth(bheight*sz.x/sz.z);
+						add_row_of_cubes(c, section, bwidth, bdepth, bheight, 0.2, TYPE_CAR_BAT, flags, objects, rgen2, dir);
+					}
+					else if (type_ix == 3) { // monitors
 						if (!add_models_mode) continue; // not adding models
 						if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_TV)) continue;
 						vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_TV)); // D, W, H
 						float const mheight(height*rgen2.rand_uniform(0.85, 0.95)), mwidth(mheight*sz.y/sz.z), mdepth(mheight*sz.x/sz.z);
 						add_row_of_cubes(c, section, mwidth, mdepth, mheight, 0.2, TYPE_MONITOR, unpowered_flags, objects, rgen2, dir);
+						// TYPE_TV_REMOTE
 					}
-					else if (type_ix == 3) { // lamps
+					else if (type_ix == 4) { // short lamps; TYPE_FLOOR_LAMP are too tall
 						if (!add_models_mode) continue; // not adding models
 						if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_LAMP)) continue;
 						float const lheight(height*rgen2.rand_uniform(0.85, 0.95)), radius(lheight*get_radius_for_square_model(OBJ_MODEL_LAMP));
 						add_rows_of_vcylinders(c, section, radius, lheight, 0.25, TYPE_LAMP, 1, unpowered_flags, objects, rgen2); // 1 column
 					}
+					// TYPE_KEYBOARD?
 				}
 			} // for s
 		} // for n
