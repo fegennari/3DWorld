@@ -1513,13 +1513,29 @@ void building_room_geom_t::get_shelfrack_objects(room_object_t const &c, vect_ro
 						float const bheight((num_shelves/8.0)*height), bwidth(bheight*sz.y/sz.z), bdepth(bheight*sz.x/sz.z);
 						add_row_of_cubes(c, section, bwidth, bdepth, bheight, 0.2, TYPE_CAR_BAT, flags, objects, rgen2, dir);
 					}
-					else if (type_ix == 3) { // monitors
-						if (!add_models_mode) continue; // not adding models
+					else if (type_ix == 3) { // TVs/monitors
+						bool const add_remotes(rgen2.rand_bool()), remotes_dir(rgen2.rand_bool());
+						if (!add_models_mode && !add_remotes) continue; // not adding models or remotes
 						if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_TV)) continue;
 						vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_TV)); // D, W, H
 						float const mheight(height*rgen2.rand_uniform(0.85, 0.95)), mwidth(mheight*sz.y/sz.z), mdepth(mheight*sz.x/sz.z);
+						unsigned const objs_start(objects.size());
 						add_row_of_cubes(c, section, mwidth, mdepth, mheight, 0.2, TYPE_MONITOR, unpowered_flags, objects, rgen2, dir);
-						// TYPE_TV_REMOTE
+						
+						if (add_remotes && !add_models_mode) { // add TV remote in front of TV
+							vect_cube_t monitor_bcubes;
+							for (auto i = objects.begin()+objs_start; i != objects.end(); ++i) {monitor_bcubes.push_back(*i);}
+							objects.resize(objs_start); // not adding monitors here, only the remotes
+							float const one_inch(0.08*mheight), rheight(0.8*one_inch), rlength(8.0*one_inch), rwidth(2.0*one_inch); // approximate
+							cube_t remote(section);
+							remote.z2() = remote.z1() + rheight;
+
+							for (cube_t const &monitor : monitor_bcubes) {
+								set_wall_width(remote, 0.5*(section.d[c.dim][dir] + monitor.d[c.dim][dir]), 0.5*rwidth, c.dim); // halfway between front of monitor and front of shelf
+								set_wall_width(remote, monitor.get_center_dim(!c.dim), 0.5*rlength, !c.dim); // centered on monitor
+								objects.emplace_back(remote, TYPE_TV_REMOTE, c.room_id, !c.dim, remotes_dir, flags, c.light_amt);
+							}
+						}
 					}
 					else if (type_ix == 4) { // short lamps; TYPE_FLOOR_LAMP are too tall
 						if (!add_models_mode) continue; // not adding models
