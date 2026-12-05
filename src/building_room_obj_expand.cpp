@@ -1008,17 +1008,32 @@ unsigned get_shelves_for_object(room_object_t const &c, cube_t shelves[MAX_SHELV
 					continue; // done with this shelf
 				}
 				if (add_models_mode) continue;
-				bool const is_teeshirt(rgen.rand_bool());
-				float const length((is_teeshirt ? 1.0 : 0.8)*rgen.rand_uniform(0.9, 1.0)*shelf_depth), height(0.02*shelf_depth);
-				C.type = (is_teeshirt ? TYPE_TEESHIRT : TYPE_PANTS);
-				C.z2() = C.z1() + height; // set height lower
-				sz[ dim] = 0.5*length;
-				sz[!dim] = 0.5*min(0.98f*length, 0.5f*shelf_len); // width
 
-				for (unsigned n = 0; n < num_items; ++n) {
-					C.color = gen_shirt_pants_color(C.type, rgen);
-					gen_xy_pos_for_cube_obj(C, S, sz, height, rgen);
-					add_if_not_intersecting(C, objects, cubes);
+				if (rgen.rand_bool()) { // tophats
+					float const radius(shelf_depth*0.5*rgen.rand_uniform(0.65, 0.8)), height(rgen.rand_uniform(1.0, 1.8)*radius);
+					C.type  = TYPE_TOPHAT;
+					C.shape = SHAPE_CYLIN;
+					C.color = BKGRAY;
+					C.z2()  = C.z1() + height; // set height lower
+
+					for (unsigned n = 0; n < num_items; ++n) {
+						gen_xy_pos_for_round_obj(C, S, radius, height, 1.2*radius, rgen);
+						add_if_not_intersecting(C, objects, cubes);
+					}
+				}
+				else { // shirts or pants
+					bool const is_teeshirt(rgen.rand_bool());
+					float const length((is_teeshirt ? 1.0 : 0.8)*rgen.rand_uniform(0.9, 1.0)*shelf_depth), height(0.02*shelf_depth);
+					C.type = (is_teeshirt ? TYPE_TEESHIRT : TYPE_PANTS);
+					C.z2() = C.z1() + height; // set height lower
+					sz[ dim] = 0.5*length;
+					sz[!dim] = 0.5*min(0.98f*length, 0.5f*shelf_len); // width
+
+					for (unsigned n = 0; n < num_items; ++n) {
+						C.color = gen_shirt_pants_color(C.type, rgen);
+						gen_xy_pos_for_cube_obj(C, S, sz, height, rgen);
+						add_if_not_intersecting(C, objects, cubes);
+					}
 				}
 			}
 			else if (c.item_flags == STORE_PETS) { // pet store shelf
