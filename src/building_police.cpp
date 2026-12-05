@@ -267,7 +267,6 @@ void building_t::add_one_way_mirror_to_wall(cube_t const &wall, bool dim, bool d
 	cube_t wall_sub(window);
 	wall_sub.expand_in_dim(dim, wall.get_sz_dim(dim)); // make sure it cuts the entire wall thickness
 	vect_cube_t &walls(interior->walls[dim]);
-	unsigned const init_walls_end(walls.size());
 	subtract_cube_from_cubes(wall_sub, walls);
 }
 
@@ -310,7 +309,8 @@ void building_t::add_police_interr_room_objs(rand_gen_t rgen, room_t &room, floa
 	cube_t const room_bounds(get_room_wall_bounds(room));
 	vect_room_object_t &objs(interior->room_geom->objs);
 	point const place_pos(room.xc(), room.yc(), zval);
-	add_table_and_chairs(rgen, room, vect_cube_t(), room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 3, 0, 0, 1); // metal table with 2 chairs
+	vect_cube_t blockers;
+	add_table_and_chairs(rgen, room, blockers, room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 3, 0, 0, 1); // metal table with 2 chairs
 
 	// add the mirror
 	for (cube_with_ix_t const &w : interior->int_windows) {
@@ -350,8 +350,9 @@ void building_t::add_police_viewing_room_objs(rand_gen_t rgen, room_t const &roo
 	point const place_pos(room.xc(), room.yc(), zval);
 	vect_room_object_t &objs(interior->room_geom->objs);
 	unsigned const table_ix(objs.size());
+	vect_cube_t blockers;
 	
-	if (add_table_and_chairs(rgen, room, vect_cube_t(), room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 1, 0, 0, 1) > 0) { // plastic table with 2 chairs
+	if (add_table_and_chairs(rgen, room, blockers, room_id, place_pos, WHITE, 0.0, tot_light_amt, 2, 0, 1, 0, 0, 1) > 0) { // plastic table with 2 chairs
 		// add a phone on the table
 		room_object_t const &table(objs[table_ix]);
 		assert(table.type == TYPE_TABLE);

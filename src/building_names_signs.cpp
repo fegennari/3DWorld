@@ -350,7 +350,6 @@ void building_t::add_exterior_door_items(rand_gen_t &rgen) { // mostly signs; ad
 		if (!name.empty()) {
 			// Note: these will only appear when the player is close to city office building exterior doors
 			colorRGBA const &sign_color(choose_sign_color(rgen));
-			float const z1_max(ground_floor_z1 + 0.5*floor_spacing);
 
 			for (ext_door_t const &d : doors) {
 				if (d.to_courtyard || !d.is_ground_floor()) break; // courtyard/walkway/roof door is not an exit, and neither are any doors placed after this
@@ -416,7 +415,6 @@ void building_t::add_exterior_door_items(rand_gen_t &rgen) { // mostly signs; ad
 		}
 		if (!has_pri_hall() && rgen.rand_bool()) return; // place exit signs on buildings with primary hallways and 50% of other buildings
 		bool const tall_room(is_industrial() || has_tall_retail());
-		float const z1_max(ground_floor_z1 + 0.5*floor_spacing);
 		colorRGBA const exit_color(rgen.rand_bool() ? RED : GREEN);
 
 		for (ext_door_t const &d : doors) {
