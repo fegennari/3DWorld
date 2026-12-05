@@ -1762,6 +1762,8 @@ void draw_obj_model(obj_model_inst_t const &i, room_object_t const &obj, shader_
 	else if (type == TYPE_WFOUNTAIN) {metalness = 1.0; specular = 0.4; shine = 50.0;} // part metal and part painted metal
 	else if (type == TYPE_KITCH_APP) {metalness = 1.0; specular = 0.8; shine = 60.0;} // shiny metal
 	else if (type == TYPE_RAD_FAN  ) {metalness = 1.0; specular = 0.5; shine = 40.0;} // partially shiny metal
+	else if (type == TYPE_TOASTER  ) {metalness = 1.0; specular = 0.7; shine = 60.0;} // shiny metal
+	else if (type == TYPE_HAND_DRYER){metalness = 0.5; specular = 0.5; shine = 50.0;} // painted metal
 	if (emissive_first_mat) {s.set_color_e(LAMP_COLOR*0.4);}
 	if (use_low_z_bias    ) {s.add_uniform_float("norm_bias_scale", 0.5*DEF_NORM_BIAS_SCALE);} // half the default value
 	if (refract_ix > 1.0  ) {s.set_refract_ix(refract_ix);}
@@ -1785,7 +1787,7 @@ void draw_obj_model(obj_model_inst_t const &i, room_object_t const &obj, shader_
 	bool const plus_z_xy_dir(dir.x == 0.0 && dir.y == 0.0 && obj.dim); // use dim vertical radiator fan
 	// disable the leg and rubber feet for hanging monitors; materials are {glass screen, plastic body, logo + metal + leg, object, rubber feet}
 	if (obj.is_tv_or_monitor() && obj.is_hanging()) {rot_only_mat_mask |= 20;}
-	if (obj.is_metal_model()) {s.set_metalness(1.0);}
+	if (obj.is_metal_model()) {s.set_metalness((metalness > 0.0) ? metalness : 1.0);}
 	building_obj_model_loader.draw_model(s, obj_center, obj, dir, obj.color, xlate, model_id, shadow_only, 0, nullptr,
 		rot_only_mat_mask, untextured, 0, upside_down, emissive_body_mat, 0, mirror_dim, using_custom_tid, 0, nullptr, plus_z_xy_dir);
 	if (obj.is_metal_model()) {s.set_metalness(0.0);}
