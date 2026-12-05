@@ -1379,7 +1379,7 @@ void material_t::render(shader_t &shader, texture_manager const &tmgr, int defau
 			float const min_alpha(min(0.99*alpha, (get_needs_alpha_test() ? (has_binary_alpha ? 0.9 : model3d_alpha_thresh) : 0.0)));
 			shader.add_uniform_float("min_alpha", min_alpha);
 		}
-		bool const set_specular(ks != BLACK && ns > 0.0);
+		bool const set_specular(ks != BLACK && ns > 1.0);
 		if (set_specular) {shader.set_specular_color(ks, ns);} // ns<=0 is undefined?
 		if (ke != BLACK ) {shader.set_color_e(colorRGBA(ke, alpha));}
 		// Note: ka is ignored here because it represents a "fake" lighting model;
