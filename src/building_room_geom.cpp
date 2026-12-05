@@ -2706,7 +2706,9 @@ void building_room_geom_t::add_vase(room_object_t const &c) { // or urn
 	}
 	// skip shadows for vases on shelf racks as these are very slow; would be nice to enable shadows for vases with on_top=1, but even that is slower
 	bool const on_shelfrack(c.is_on_srack()), on_top(c.flags & RO_FLAG_TOS), shadowed(!on_shelfrack);
-	rgeom_mat_t &side_mat(get_material(tid_nm_pair_t(tid, 0.0f, shadowed, 0, 1), 0, 1)); // small, no_reflect=1
+	tid_nm_pair_t tex(tid, 0.0f, shadowed, 0, 1); // no_reflect=1
+	tex.set_specular(0.5, 60.0);
+	rgeom_mat_t &side_mat(get_material(tex, 0, 1)); // small
 	unsigned const ndiv(get_def_cylin_ndiv(c)), num_stacks(ndiv), itris_start(side_mat.itri_verts.size()), ixs_start(side_mat.indices.size());
 	float const tscale(tex_scale_v/num_stacks), zstep(c.dz()/num_stacks);
 	float const rbase(c.get_radius()), rmax(rbase);
