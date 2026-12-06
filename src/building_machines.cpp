@@ -876,6 +876,7 @@ void building_t::add_industrial_machines(rand_gen_t rgen, room_t const &room, cu
 				}
 				bool const move_dir(rgen.rand_bool());
 				objs.emplace_back(cb, TYPE_CONV_BELT, room_id, !cb_dim, move_dir, 0, tot_light_amt, SHAPE_CUBE, LT_GRAY);
+				interior->ind_info->conveyor_belts.push_back(cb);
 				// add a crate on the floor for the conveyor belt to empty into
 				float const cb_end(cb.d[!cb_dim][move_dir]);
 				cube_t crate(cb);
@@ -999,6 +1000,7 @@ void building_t::add_industrial_machines(rand_gen_t rgen, room_t const &room, cu
 					assert(cb.is_strictly_normalized());
 					if (cb.intersects(avoid) || cube_int_if_nonzero(cb, blocker) || overlaps_obj_or_placement_blocked(cb, room, objs_start)) continue;
 					objs.emplace_back(cb, TYPE_CONV_BELT, room_id, cb_dim, cbelt_dir, 0, tot_light_amt, SHAPE_CUBE, LT_GRAY);
+					interior->ind_info->conveyor_belts.push_back(cb);
 					obj_grid[gix] = TYPE_CONV_BELT;
 				}
 				else if (is_boiler) { // boiler, facing the tanks

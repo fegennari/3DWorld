@@ -1931,7 +1931,7 @@ void building_t::update_player_interact_objects(point const &player_pos) { // No
 			c->copy_from(new_obj);
 			c->flags |= RO_FLAG_MOVED; // not needed?
 			// chairs block the AI, so must update backrooms path finding
-			if (room.is_ext_basement()) {invalidate_nav_grid(room.get_floor_containing_zval(c->zc(), get_window_vspace()));}
+			if (room.is_ext_basement()) {invalidate_nav_grid(room.get_floor_containing_zval(c->zc(), floor_spacing));}
 			static float last_sound_tfticks(0);
 
 			if ((tfticks - last_sound_tfticks) > 0.5*TICKS_PER_SECOND) { // play at most twice per second
@@ -2033,7 +2033,7 @@ void building_t::update_player_interact_objects(point const &player_pos) { // No
 		}
 		if (!player_room_no_power && player_room_ix >= 0 /*&& !is_house*/) { // check for sounds; should this be for office buildings only?
 			room_t const &room(get_room(player_room_ix));
-			unsigned const camera_floor(room.get_floor_containing_zval(camera_rot.z, get_window_vspace()));
+			unsigned const camera_floor(room.get_floor_containing_zval(camera_rot.z, floor_spacing));
 			unsigned const room_type(room.get_room_type(camera_floor));
 			assert(room_type < NUM_RTYPES);
 			if      (room_type == RTYPE_UTILITY ) {hum_amt += 0.10; hum_freq =  60.0;}
@@ -2054,6 +2054,19 @@ void building_t::update_player_interact_objects(point const &player_pos) { // No
 		hum_pos.z += CAMERA_RADIUS; // above the player's head
 		hum_pos   += CAMERA_RADIUS*cview_dir; // a bit in front
 		play_hum_sound(hum_pos, hum_amt, 0.01*hum_freq);
+	}
+	if (is_factory() && interior->ind_info) {
+		float dmin_sq(0.0);
+		point nearest_cb;
+
+		for (cube_t const &cb : interior->ind_info->conveyor_belts) {
+			point const pos(cb.closest_pt(player_pos));
+			float const dsq(p2p_dist_sq(player_pos, pos));
+			if (nearest_cb == all_zeros || dsq < dmin_sq) {nearest_cb = pos; dmin_sq = dsq;}
+		}
+		if (nearest_cb != all_zeros && dmin_sq < 4.0*floor_spacing*floor_spacing) {
+			gen_sound_thread_safe(SOUND_MACHINE, local_to_camera_space(nearest_cb), 1.0, 1.0, 1.0, 1); // skip_if_already_playing=1
+		}
 	}
 	doors_next_frame(player_pos); // run for current and connected buildings
 	interior->room_geom->next_frame(*this, player_pos);

@@ -1549,7 +1549,7 @@ struct bldg_industrial_info_t {
 	cube_t floor_space, entrance_area;
 	cube_with_ix_t non_window_walls[3]; // back and two sides; open area, excluding sub_rooms
 	rand_gen_t rgen; // used for generating smoke
-	vect_cube_t sub_rooms, pg_extended_pipes;
+	vect_cube_t sub_rooms, pg_extended_pipes, conveyor_belts;
 
 	// specifically for factories
 	vector2d machine_row_spacing;
