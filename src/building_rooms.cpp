@@ -1250,7 +1250,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				}
 			}
 			// house basement living room is represented at family room
-			if (is_house && is_basement && (added_tc || added_desk) && (!added_family_room || rgen.rand_bool()) && r->get_size_xy().get_min_val() > 2.0*window_vspacing) {
+			if (is_house && is_basement && !is_secret && (added_tc || added_desk) && (!added_family_room || rgen.rand_bool()) && r->get_size_xy().get_min_val() > 2.0*window_vspacing) {
 				if (add_livingroom_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start)) {
 					is_living = added_family_room = no_plants = 1; // functionally the same as a living room, but no plants since there are no windows
 					r->assign_to(RTYPE_FAMILY, f);
@@ -1341,7 +1341,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				}
 				// else house
 				else if (has_stairs && !is_basement) {} // will be marked as RTYPE_STAIRS below
-				else if ((!added_obj || is_basement) && f == 0 && !added_laundry && !has_fireplace &&
+				else if ((!added_obj || is_basement) && f == 0 && !added_laundry && !has_fireplace && !is_secret &&
 					add_laundry_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start, added_bathroom_objs_mask))
 				{
 					r->assign_to(RTYPE_LAUNDRY, f);
