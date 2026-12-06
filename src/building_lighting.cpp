@@ -608,12 +608,14 @@ void building_t::gather_interior_cubes(vect_colored_cube_t &cc, cube_t const &ex
 			C.expand_in_dim(dim, -0.25*C.get_sz_dim(dim)); // very narrow
 			cc.emplace_back(C, color);
 		}
-		// handle open medicine cabinets and lockers; should they always be treated as open? should the open doors be included?
-		else if (type == TYPE_MED_CAB && c->is_open()) {
+		// handle open medicine cabinets and lockers;
+		// should they always be treated as open? yes, because the interior is only visible when open and opening them doesn't trigger indir update
+		// should the open doors be included? probably not, but it may make little difference
+		else if (type == TYPE_MED_CAB /*&& c->is_open()*/) {
 			vect_cube_t const &cubes(get_cabinet_interior_cubes(*c, get_med_cab_wall_thickness(*c), 0.0, 0.0, 0.5));
 			add_colored_cubes(cubes, color, ext_bcube, cc);
 		}
-		else if (type == TYPE_LOCKER && c->is_open()) {
+		else if (type == TYPE_LOCKER /*&& c->is_open()*/) {
 			float const wall_thickness(get_locker_wall_thickness(*c));
 			vect_cube_t const &cubes(get_cabinet_interior_cubes(*c, wall_thickness, 0.02*c->dz(), 1.5*wall_thickness, LOCKER_BOT_SHELF_HEIGHT));
 			add_colored_cubes(cubes, color, ext_bcube, cc);
