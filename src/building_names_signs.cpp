@@ -372,8 +372,8 @@ void building_t::add_exterior_door_items(rand_gen_t &rgen) { // mostly signs; ad
 			colorRGBA const &sign_color(choose_sign_color(rgen));
 
 			for (ext_door_t const &d : doors) {
-				if (d.to_courtyard || !d.is_ground_floor()) break; // courtyard/walkway/roof door is not an exit, and neither are any doors placed after this
-				if (d.type != tquad_with_ix_t::TYPE_BDOOR) continue; // office front doors only (not back door, roof, etc.)
+				if (d.to_courtyard || !d.is_ground_floor()) continue; // courtyard/walkway/roof door is not an exit
+				if (d.type != tquad_with_ix_t::TYPE_BDOOR)  continue; // office front doors only (not back door, roof, etc.)
 				add_sign_by_door(d, 1, name, sign_color, 0); // outside name plate sign, not emissive
 			}
 			if (has_mall() && interior->mall_info->city_elevator_ix >= 0) { // add sign above the exterior elevator entrance
