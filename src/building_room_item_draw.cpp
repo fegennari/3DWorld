@@ -1653,6 +1653,7 @@ void building_t::gen_and_draw_room_geom(brg_batch_draw_t *bbd, shader_t &s, shad
 	}
 	if (!has_room_geom()) {
 		interior->room_geom.reset(new building_room_geom_t(bcube.get_llc()));
+		interior->room_geom->btype = btype;
 		// capture state before generating backrooms, which may add more doors
 		interior->room_geom->init_num_doors   = interior->doors      .size();
 		interior->room_geom->init_num_dstacks = interior->door_stacks.size();

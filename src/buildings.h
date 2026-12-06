@@ -782,6 +782,7 @@ struct building_room_geom_t {
 	uint8_t num_pic_tids=0, invalidate_mats_mask=0, num_whiteboard_pois=0;
 	uint8_t mens_count=0, womens_count=0; // bathrooms and locker rooms
 	int8_t prev_open_door_ix=-1; // for tracking when exterior door handles need to be updated
+	building_type_t btype=BTYPE_UNSET; // should be the same as building_t, but don't need to pass in building to get it
 	float obj_scale=1.0;
 	unsigned wall_ps_start=0, buttons_start=0, stairs_start=0, backrooms_start=0, retail_start=0; // index of first object of {TYPE_PG_*|TYPE_PSPACE, TYPE_BUTTON, TYPE_STAIR, retail}
 	unsigned wall_ps_end=0;
@@ -1101,7 +1102,7 @@ struct building_room_geom_t {
 	void expand_cabinet(room_object_t const &c);
 	void expand_wine_rack(room_object_t const &c) {add_wine_rack_bottles(c, expanded_objs);}
 	void expand_med_cab(room_object_t const &c);
-	void expand_locker (room_object_t const &c, building_type_t btype);
+	void expand_locker (room_object_t const &c);
 	void expand_breaker_panel(room_object_t const &c, building_t const &building);
 	void expand_dishwasher(room_object_t &c, cube_t const &dishwasher);
 	void unexpand_dishwasher(room_object_t &c, cube_t const &dishwasher);

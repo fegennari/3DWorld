@@ -1610,7 +1610,7 @@ void place_book(room_object_t &obj, cube_t const &parent, float length, float ma
 	set_rand_pos_for_sz(obj, !dim, length, width, rgen);
 }
 
-void building_room_geom_t::expand_locker(room_object_t const &c, building_type_t btype) {
+void building_room_geom_t::expand_locker(room_object_t const &c) {
 	bool const dim(c.dim), dir(c.dir);
 	bool const in_hallway(c.state_flags == RTYPE_HALL), in_locker_room(c.state_flags == RTYPE_LOCKER);
 	bool const in_industrial(c.state_flags == RTYPE_OFFICE), in_gym(c.state_flags == RTYPE_GYM), is_prison(btype == BTYPE_PRISON);
@@ -1748,9 +1748,10 @@ room_object_t building_room_geom_t::get_item_in_drawer(room_object_t const &c, c
 	room_object_t obj; // starts as no item
 	if (stack_z1 == drawer_in.z2()) return obj; // already full
 	unsigned const per_drawer_ix(123*c.room_id + 17*c.obj_id + 31*drawer_ix); // per-drawer but not per item
+	bool const is_desk(c.type == TYPE_DESK);
 
-	if (c.type == TYPE_FCABINET || c.type == TYPE_DESK) { // supports up to 4 drawers and 4 items
-		unsigned const max_items((c.type == TYPE_DESK) ? 2 : 4);
+	if (c.type == TYPE_FCABINET || is_desk) { // supports up to 4 drawers and 4 items
+		unsigned const max_items(is_desk ? 2 : 4);
 		if (drawer_ix >= 4 || item_ix >= max_items) return obj; // too many drawers or items
 		drawer_ix += 4*item_ix; // encode into a single index
 	}
@@ -1773,9 +1774,13 @@ room_object_t building_room_geom_t::get_item_in_drawer(room_object_t const &c, c
 	unsigned const types_kcabinet[NUM] = {TYPE_FLASHLIGHT, TYPE_BOX,       TYPE_CARD_DECK, TYPE_PEN,        TYPE_BOOK, TYPE_PLATE,   TYPE_BOTTLE, TYPE_BOTTLE, TYPE_SILVER, TYPE_SPRAYCAN, TYPE_TAPE};
 	unsigned const types_fcabinet[NUM] = {TYPE_BOX,        TYPE_PAPER,     TYPE_PEN,       TYPE_PEN,        TYPE_BOOK, TYPE_STAPLER, TYPE_PAPER,  TYPE_BOOK,   TYPE_TAPE,   TYPE_STAPLER,  TYPE_TAPE};
 	unsigned obj_type(0);
+	unsigned handgun_mod(is_desk ? 0 : 19);
+	if      (c.is_house())          {handgun_mod = 15;} // uncommon
+	else if (btype == BTYPE_PRISON) {handgun_mod =  7;} // somewhat common
+	else if (btype == BTYPE_POLICE) {handgun_mod =  3;} // very common
 
-	if (((c.type == TYPE_DESK && c.is_house()) || c.type == TYPE_NIGHTSTAND || c.type == TYPE_COUNTER) &&
-		building_obj_model_loader.is_model_valid(OBJ_MODEL_HANDGUN) && (rgen.rand() % 17) == 0)
+	if (((is_desk && handgun_mod > 0) || c.type == TYPE_NIGHTSTAND || c.type == TYPE_COUNTER) &&
+		building_obj_model_loader.is_model_valid(OBJ_MODEL_HANDGUN) && (rgen.rand() % handgun_mod) == 0)
 	{
 		obj_type = (rgen.rand_bool() ? TYPE_BULLETS : TYPE_HANDGUN); // maybe add a handgun or box of bullets
 	}
@@ -2310,14 +2315,13 @@ bool building_room_geom_t::expand_object(room_object_t &c, building_t const &bui
 	case TYPE_WINE_RACK: expand_wine_rack(c); break;
 	case TYPE_CABINET: case TYPE_COUNTER: case TYPE_KSINK: case TYPE_VANITY: expand_cabinet(c); break;
 	case TYPE_MED_CAB:   expand_med_cab(c); break;
-	case TYPE_LOCKER:    expand_locker (c, building.btype); break;
+	case TYPE_LOCKER:    expand_locker (c); break;
 	case TYPE_BRK_PANEL: expand_breaker_panel(c, building); break;
 	//case TYPE_TCAN:      expand_trashcan(c); break;
 	default: assert(0); // not a supported expand type
 	}
-	if (c.type == TYPE_CLOSET && !c.is_freezer()) { // spawn spider when first opened; bedroom closets and pantries
-		maybe_spawn_spider_in_drawer(c, c, 0, building.get_window_vspace(), 1);
-	}
+	// spawn spider when first opened; bedroom closets and pantries
+	if (c.type == TYPE_CLOSET && !c.is_freezer()) {maybe_spawn_spider_in_drawer(c, c, 0, building.get_window_vspace(), 1);}
 	c.flags |= RO_FLAG_EXPANDED; // flag as expanded
 	return 1;
 }
