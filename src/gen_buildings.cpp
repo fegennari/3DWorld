@@ -40,7 +40,7 @@ building_t const *player_building(nullptr);
 building_t const *vis_conn_bldg  (nullptr); // non-player building visible through extended basement connector room
 
 extern bool start_in_inf_terrain, draw_building_interiors, flashlight_on, enable_use_temp_vbo, toggle_room_light, invalidate_tt_shadows, has_transmission_lines;
-extern bool teleport_to_screenshot, enable_dlight_bcubes, can_do_building_action, mirror_in_ext_basement;
+extern bool teleport_to_screenshot, enable_dlight_bcubes, can_do_building_action, mirror_in_ext_basement, have_indir_smoke_tex;
 extern unsigned room_mirror_ref_tid;
 extern int rand_gen_index, display_mode, window_width, window_height, camera_surf_collide, animate2, building_action_key, player_in_elevator, frame_counter;
 extern float CAMERA_RADIUS, fticks, NEAR_CLIP, FAR_CLIP;
@@ -562,6 +562,7 @@ void reset_interior_lighting(shader_t &s) {
 	s.add_uniform_float("hemi_lighting_scale", 0.5 ); // reset to default
 	s.add_uniform_float("SHADOW_LEAKAGE",      0.05); // reset to default
 	s.add_uniform_color("ambient_add", colorRGB(0.0, 0.0, 0.0)); // reset to default
+	have_indir_smoke_tex = 0;
 }
 void reset_interior_lighting_and_end_shader(shader_t &s) {
 	reset_interior_lighting(s);

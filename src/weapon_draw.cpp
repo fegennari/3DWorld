@@ -12,7 +12,7 @@ int player_dodgeball_id(-1);
 vector<int> weap_cobjs;
 set<int> scheduled_weapons;
 
-extern bool keep_beams, have_indir_smoke_tex, begin_motion, enable_translocator, can_do_building_action, has_loaded_gun;
+extern bool keep_beams, begin_motion, enable_translocator, can_do_building_action, has_loaded_gun;
 extern int game_mode, window_width, window_height, frame_counter, camera_coll_id, display_mode, spectate;
 extern int num_smileys, left_handed, iticks, camera_view, UNLIMITED_WEAPONS, animate2, last_inventory_frame;
 extern float fticks, NEAR_CLIP, FAR_CLIP;
