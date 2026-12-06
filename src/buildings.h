@@ -1439,6 +1439,7 @@ struct roof_obj_t : public cube_t {
 	uint8_t type;
 	roof_obj_t(uint8_t type_=ROOF_OBJ_BLOCK) : type(type_) {}
 	roof_obj_t(cube_t const &c, uint8_t type_=ROOF_OBJ_BLOCK) : cube_t(c), type(type_) {assert(is_strictly_normalized());}
+	bool get_min_dim_xy() const {return (dy() < dx());}
 };
 typedef vector<roof_obj_t> vect_roof_obj_t;
 
@@ -1881,6 +1882,7 @@ struct building_t : public building_geom_t {
 	float get_attic_floor_z1          () const {return (has_attic() ? interior->attic_access.z2() : get_first_part().z2());} // handle case of "attic" with no access door
 	bool is_ground_floor_excluding_retail(float zval) const;
 	float get_ground_floor_z_thresh(bool for_spider) const;
+	string const &get_sign_text() const;
 	void get_overhang_cubes(vect_cube_t &overhang) const;
 	void get_overhang_pillars(vect_cube_t &pillars) const;
 	void gen_roof_and_side_color(rand_gen_t &rgen);
@@ -2060,6 +2062,7 @@ struct building_t : public building_geom_t {
 	bool get_nearby_ext_door_verts(building_draw_t *bdraw, shader_t &s, point const &pos, vector3d const &view_dir, float dist, bool only_open);
 	void get_ext_door_verts(building_draw_t &bdraw, point const &viewer, vector3d const &view_dir, int skip_door_ix) const;
 	bool get_all_nearby_ext_door_verts(building_draw_t &bdraw, shader_t &s, vector<point> const &pts, float dist);
+	void add_sign_text(roof_obj_t const &sign, vect_vnctcc_t &text_verts) const;
 	void get_ivy_walls(vect_wall_with_windows_t &walls, rand_gen_t &rgen) const;
 	bool add_parking_structure_entrance(rand_gen_t rgen);
 	bool add_parking_structure_bathroom(rand_gen_t rgen);
@@ -3010,6 +3013,7 @@ void setup_building_draw_shader(shader_t &s, float min_alpha, bool enable_indir,
 	float water_damage=0.0, float crack_damage=0.0, bool enable_int_reflect=0);
 void add_quad_ixs(vector<unsigned> &indices, unsigned vix);
 void rotate_verts(vector<rgeom_mat_t::vertex_t> &verts, building_t const &building);
+void rotate_verts_range(building_t const &b, vect_vnctcc_t &verts, unsigned verts_start);
 void add_tquad_to_verts(building_geom_t const &bg, tquad_with_ix_t const &tquad, cube_t const &bcube, tid_nm_pair_t const &tex,
 	colorRGBA const &color, vect_vnctcc_t &verts, bool invert_tc_x=0, bool exclude_frame=0, bool no_tc=0, bool no_rotate=0, bool swap_tc_xy=0);
 void get_road_segs_in_region(cube_t const &region, vect_cube_t &out);

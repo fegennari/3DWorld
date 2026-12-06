@@ -238,7 +238,7 @@ void rotate_verts_range(building_t const &b, vect_vnctcc_t &verts, unsigned vert
 
 class building_texture_mgr_t {
 	int window_tid=-1, hdoor_tid=-1, odoor_tid=-1, bdoor_tid=-1, bdoor2_tid=-1, gdoor_tid=-1, mdoor_tid=-1, ac_unit_tid1=-1, ac_unit_tid2=-1, bath_wind_tid=-1;
-	int helipad_tid=-1,	solarp_tid=-1, concrete_tid=-1, met_plate_tid=-1, mplate_nm_tid=-1, met_roof_tid=-1, tile_floor_tid=-1, tile_floor_nm_tid=-1, duct_tid=-1;
+	int helipad_tid=-1,	solarp_tid=-1, police_tid=-1, concrete_tid=-1, met_plate_tid=-1, mplate_nm_tid=-1, met_roof_tid=-1, tile_floor_tid=-1, tile_floor_nm_tid=-1, duct_tid=-1;
 	int vent_tid=-1, marble_floor_tid=-1, granite_floor_tid=-1, corr_metal_tid=-1, corr_metal_nm_tid=-1, br_wall_tid=-1, br_floor_tid=-1, fan_tid=-1, metal_vent_tid=-1;
 
 	int ensure_tid(int &tid, const char *name, bool is_normal_map=0, bool invert_y=0) {
@@ -262,6 +262,7 @@ public:
 	int get_bath_wind_tid() {return ensure_tid(bath_wind_tid, "buildings/window_blocks.jpg");} // bathroom window
 	int get_helipad_tid  () {return ensure_tid(helipad_tid,   "buildings/helipad.jpg");}
 	int get_solarp_tid   () {return ensure_tid(solarp_tid,    "buildings/solar_panel.jpg");}
+	int get_police_tid   () {return ensure_tid(police_tid,    "buildings/police_star.png");}
 	int get_concrete_tid () {return ensure_tid(concrete_tid,  "roads/concrete.jpg");}
 	int get_met_plate_tid() {return ensure_tid(met_plate_tid, "metal_plate.jpg");}
 	int get_mplate_nm_tid() {return ensure_tid(mplate_nm_tid, "normal_maps/metal_plate_NRM.jpg", 1);} // is_normal_map=1
@@ -350,6 +351,7 @@ public:
 		register_tid(building_texture_mgr.get_fan_tid());
 		register_tid(building_texture_mgr.get_helipad_tid());
 		register_tid(building_texture_mgr.get_solarp_tid());
+		register_tid(building_texture_mgr.get_police_tid()); // for police station signs
 		register_tid(building_texture_mgr.get_concrete_tid());
 		register_tid(building_texture_mgr.get_met_plate_tid());
 		register_tid(building_texture_mgr.get_mplate_nm_tid());
@@ -2167,7 +2169,7 @@ void building_t::get_all_drawn_exterior_verts(building_draw_t &bdraw) { // exter
 		if (i->type == DETAIL_OBJ_COLL_SHAD || i->type == DETAIL_OBJ_SHAD_ONLY) continue; // only drawn in the shadow pass
 
 		if (i->type == ROOF_OBJ_AC) {
-			bool const swap_st(i->dx() > i->dy());
+			bool const swap_st(i->get_min_dim_xy());
 			unsigned const tex_id(details.size() + parts.size() + mat_ix); // somewhat of a hash of various things; deterministic
 			int const ac_tid(get_ac_unit_tid(tex_id));
 			bdraw.add_cube(*this, *i, tid_nm_pair_t(ac_tid, -1, (swap_st ? 1.0 : -1.0), 1.0), WHITE, swap_st, 4, 1, 0, 0); // Z, skip bottom, ws_texture=0
@@ -2176,7 +2178,7 @@ void building_t::get_all_drawn_exterior_verts(building_draw_t &bdraw) { // exter
 		}
 		if (i->type == ROOF_OBJ_DUCT) {
 			int const duct_tid(building_texture_mgr.get_duct_tid()), vent_tid(building_texture_mgr.get_vent_tid());
-			bool const duct_dim(i->dx() < i->dy()), swap_st_z(!duct_dim);
+			bool const duct_dim(!i->get_min_dim_xy()), swap_st_z(!duct_dim);
 			bool const has_vent(i->get_sz_dim(duct_dim) < 2.0*i->get_sz_dim(!duct_dim)); // add vent if short
 			float ts[3] = {1.0, 1.0, 1.0};
 			if (!has_vent) {ts[duct_dim] = 0.5;} // half texture/single section for the end
@@ -2217,8 +2219,9 @@ void building_t::get_all_drawn_exterior_verts(building_draw_t &bdraw) { // exter
 		tid_nm_pair_t tex;
 		colorRGBA color;
 		unsigned dim_mask(7); // all dims
+		cube_t to_draw(*i);
 		// disable ends for lower part walls (may intersect taller parts, no inside corners)
-		if (i->type == ROOF_OBJ_WALL && i->z2() < interior_z2) {dim_mask = ((i->dx() < i->dy()) ? 5 : 6);}
+		if (i->type == ROOF_OBJ_WALL && i->z2() < interior_z2) {dim_mask = (i->get_min_dim_xy() ? 6 : 5);}
 
 		if (i->type == ROOF_OBJ_WALL && (mat.add_windows || is_parking())) { // wall of brick/block/concrete building, use side color
 			tex   = side_tex;
@@ -2231,25 +2234,24 @@ void building_t::get_all_drawn_exterior_verts(building_draw_t &bdraw) { // exter
 			tex   = ((i->type == ROOF_OBJ_SCAP) ? roof_acc_tex : roof_tex).get_scaled_version(1.5);
 			color = detail_color*(pointed ? 0.5 : 1.0);
 		}
-		bdraw.add_section(b, 0, *i, tex, color, dim_mask, skip_bot, 0, !add_ao, 0);
+		if (i->type == ROOF_OBJ_SIGN) {
+			if (is_police_stat()) { // add logos on either side of the sign
+				bool const dim(i->get_min_dim_xy());
+				float const height(i->dz()), offset(0.1*i->get_sz_dim(dim));
+				tid_nm_pair_t logo_tex(building_texture_mgr.get_police_tid()); // mapped across square
 
-		if (i->type == ROOF_OBJ_SIGN) { // add sign text
-			bool const dim(i->dy() < i->dx());
-			float const center_dim(i->get_center_dim(dim));
-			bool dir(bcube.get_center_dim(dim) < center_dim); // choose dir based on center of building; inexact, will check parts below
-			cube_t test_cube(*i);
-			test_cube.expand_by(i->get_sz_dim(!dim)); // expand by sign width to include adjacency
-
-			for (auto p = parts.begin(); p != get_real_parts_end(); ++p) { // find part attached to the sign
-				if (p->intersects(*i)) {dir = (p->get_center_dim(dim) < center_dim); break;}
+				for (unsigned d = 0; d < 2; ++d) {
+					float const edge(i->d[!dim][d]);
+					cube_t logo(*i);
+					logo.d[!dim][!d] = edge;
+					logo.d[!dim][ d] = to_draw.d[!dim][d] = edge + (d ? 1.0 : -1.0)*height; // square
+					logo.expand_in_dim(dim, offset); // slight expand to prevent Z-fighting
+					bdraw.add_cube(*this, logo, logo_tex, WHITE, 0, (dim ? 2 : 1), 1, 1);
+				} // for d
 			}
-			vect_vnctcc_t &text_verts(bdraw.get_text_verts());
-			unsigned text_verts_start(text_verts.size());
-			cube_t text_bcube(*i);
-			text_bcube.expand_in_dim(dim, 0.1*i->get_sz_dim(dim)); // expand outward a bit to reduce Z-fighting; doesn't seem to help much
-			add_sign_text_verts_both_sides(name, text_bcube, dim, dir, text_verts);
-			if (is_rotated()) {rotate_verts_range(*this, text_verts, text_verts_start);}
+			add_sign_text(*i, bdraw.get_text_verts());
 		}
+		bdraw.add_section(b, 0, to_draw, tex, color, dim_mask, skip_bot, 0, !add_ao, 0);
 	} // for i
 	for (ext_door_t const &d : doors) {draw_building_ext_door(bdraw, d, *this);} // draw exterior doors
 	for (cube_t const &f : fences) {bdraw.add_fence(*this, f, tid_nm_pair_t(WOOD_TEX, 0.4f/min(f.dx(), f.dy())), WHITE, (fences.size() > 1));}

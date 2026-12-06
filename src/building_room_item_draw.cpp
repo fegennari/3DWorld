@@ -35,7 +35,6 @@ extern building_params_t global_building_params;
 unsigned get_num_screenshot_tids();
 tid_nm_pair_t get_phone_tex(room_object_t const &c);
 template< typename T > void gen_quad_ixs(vector<T> &ixs, unsigned size, unsigned ix_offset);
-void rotate_verts_range(building_t const &b, vect_vnctcc_t &verts, unsigned verts_start);
 void draw_emissive_billboards(quad_batch_draw &qbd, int tid);
 void draw_car_in_pspace(car_t &car, shader_t &s, vector3d const &xlate, bool shadow_only, unsigned btype);
 void set_car_model_color(car_t &car, unsigned btype);

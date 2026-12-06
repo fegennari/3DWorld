@@ -166,6 +166,9 @@ string building_t::get_room_name(point const &pos, int room_id, unsigned floor_i
 
 // signs
 
+string const police_sign_str("Police"); // no name
+string const &building_t::get_sign_text() const {return (is_police_stat() ? police_sign_str : name);}
+
 void gen_text_verts(vector<vert_tc_t> &verts, point const &pos, string const &text, float tsize,
 	vector3d const &column_dir, vector3d const &line_dir, bool use_quads=0, bool include_space_chars=0);
 
@@ -307,6 +310,23 @@ void count_sign_rows_cols(string const &text, unsigned &nrows, unsigned &ncols) 
 		else {++col_ix;}
 	}
 	max_eq(ncols, col_ix); // for final row
+}
+
+void building_t::add_sign_text(roof_obj_t const &sign, vect_vnctcc_t &text_verts) const {
+	bool const dim(sign.get_min_dim_xy());
+	float const center_dim(sign.get_center_dim(dim));
+	bool dir(bcube.get_center_dim(dim) < center_dim); // choose dir based on center of building; inexact, will check parts below
+	cube_t test_cube(sign);
+	test_cube.expand_by(sign.get_sz_dim(!dim)); // expand by sign width to include adjacency
+
+	for (auto p = parts.begin(); p != get_real_parts_end(); ++p) { // find part attached to the sign
+		if (p->intersects(sign)) {dir = (p->get_center_dim(dim) < center_dim); break;}
+	}
+	unsigned text_verts_start(text_verts.size());
+	cube_t text_bcube(sign);
+	text_bcube.expand_in_dim(dim, 0.1*sign.get_sz_dim(dim)); // expand outward a bit to reduce Z-fighting; doesn't seem to help much
+	add_sign_text_verts_both_sides(get_sign_text(), text_bcube, dim, dir, text_verts);
+	if (is_rotated()) {rotate_verts_range(*this, text_verts, text_verts_start);}
 }
 
 void building_t::set_rgen_state_for_building(rand_gen_t &rgen) const {
@@ -513,7 +533,7 @@ void building_t::add_signs(vector<sign_t> &signs) const { // added as exterior c
 		} // for d
 		// what about placing hospital signs with arrows at intersections?
 	} // end hospital
-	if (is_restroom()) { // add men/women signs next to doors
+	else if (is_restroom()) { // add men/women signs next to doors
 		float const floor_spacing(get_window_vspace()), sign_z1(ground_floor_z1 + 0.5*floor_spacing);
 		float const sign_width(0.15*floor_spacing), sign_height(1.33*sign_width), sign_thick(0.02*sign_width), sign_offset(1.0*sign_width);
 		colorRGBA const sign_color(0.13, 0.2, 0.43);
@@ -586,14 +606,15 @@ void building_t::add_signs(vector<sign_t> &signs) const { // added as exterior c
 		bool const sdim((street_dir - 1) >> 1), sdir((street_dir - 1) & 1);
 		if (dim == sdim) {pri_dir = sdir;} // face the street if possible
 	}
+	string const sign_text(get_sign_text());
 	bool sign_both_sides(rgen.rand_bool());
 	bool const two_sided(!sign_both_sides && 0);
-	bool const emissive(is_in_city && (is_hospital() ||  rgen.rand_float() < 0.65)); // city hospital signs are always emissive
-	bool const scrolling(emissive && name.size() >= 8 && rgen.rand_float() < 0.75);
+	bool const emissive(is_in_city && (is_hospital() ||       rgen.rand_float() < 0.65)); // city hospital signs are always emissive
+	bool const scrolling(emissive && sign_text.size() >= 8 && rgen.rand_float() < 0.75);
 	// non-cube buildings can have signs tangent to a point or curve and need proper connectors; also, only cube buildings have roof walls that connectors may clip through
 	bool const add_connector(!is_cube());
 	float const width(bcube.get_sz_dim(!dim)*(is_in_city ? 1.0 : 0.67)), sign_hwidth(0.5*min(0.8*best_width, 0.5*width)); // city office building signs are larger
-	float const sign_height(4.0*sign_hwidth/(name.size() + 2)), sign_depth(0.025*sign_height);
+	float const sign_height(4.0*sign_hwidth/(sign_text.size() + 2)), sign_depth(0.025*sign_height);
 	colorRGBA const color(choose_sign_color(rgen, emissive));
 	float sign_z1(part_zmax);
 	if (!add_connector) {sign_z1 -= get_fc_thickness();} // shift down slightly to ensure some ext wall adjacency in case there's no roof wall; not enough to Z-clip on top floor
@@ -619,7 +640,7 @@ void building_t::add_signs(vector<sign_t> &signs) const { // added as exterior c
 			conn.d[dim][ dir] = wpos;
 			assert(conn.is_strictly_normalized());
 		}
-		signs.emplace_back(sign, dim, dir, name, WHITE, color, two_sided, emissive, 0, scrolling, 0, 0, conn); // small=0, free_standing=0, in_skyway=0
+		signs.emplace_back(sign, dim, dir, sign_text, WHITE, color, two_sided, emissive, 0, scrolling, 0, 0, conn); // small=0, free_standing=0, in_skyway=0
 
 		if (is_in_city && is_hospital()) { // add additional emissive red "+" signs to either side
 			cube_t plus_sign(sign);
@@ -639,13 +660,13 @@ void building_t::add_signs(vector<sign_t> &signs) const { // added as exterior c
 void building_t::add_company_sign(rand_gen_t &rgen) {
 	if (is_house || name.empty()) return; // shouldn't be called?
 	if (is_in_city)               return; // already has a sign added as a city object
-	if (!is_hospital() && !is_parking() && rgen.rand_bool()) return; // only add sign 50% of the time
+	if (!is_hospital() && !is_parking() && !is_police_stat() && rgen.rand_bool()) return; // only add sign 50% of the time for most building types
 	vector<sign_t> signs;
 	add_signs(signs); // should add office building rooftop signs only
 
 	for (sign_t const &sign : signs) {
 		assert(!sign.emissive && !sign.scrolling); // not supported
-		assert(sign.text == name);
+		assert(sign.text == get_sign_text());
 		details.emplace_back(sign.bcube, ROOF_OBJ_SIGN);
 		if (!sign.connector.is_all_zeros()) {details.emplace_back(sign.connector, ROOF_OBJ_SIGN_CONN);} // never added for this type of building?
 	}
