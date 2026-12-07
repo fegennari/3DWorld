@@ -2890,12 +2890,13 @@ private:
 	bool can_target_player(person_t const &person) const;
 	bool need_to_update_ai_path(person_t &person) const;
 	void set_bcube_from_rotated_cube(cube_t const &bc);
-	bool apply_paint(point const &pos, vector3d const &dir, colorRGBA const &color, unsigned emissive_color_id, room_object const obj_type, point *hit_pos=nullptr) const;
+	bool apply_paint(point const &pos, vector3d const &dir, colorRGBA const &color, unsigned emissive_color_id, room_object const obj_type, point *hit_pos=nullptr);
 	bool apply_toilet_paper(point const &pos, vector3d const &dir, float half_width);
 	void register_button_event(room_object_t const &button);
 	void call_elevator_to_floor(elevator_t &elevator, unsigned floor_ix, bool is_inside_elevator, bool is_up);
 	void call_elevator_to_floor_and_light_nearest_button(elevator_t &elevator, unsigned floor_ix, bool is_inside_elevator, bool is_up);
 	void run_dynamic_obj_update(vect_room_object_t::iterator obj_it, point const &player_pos, float player_z1, bool player_is_moving);
+	bool break_room_object(room_object_t &obj, unsigned obj_ix, float hit_zval);
 	bool maybe_break_room_object(room_object_t &obj, point const &hit_pos, vector3d const &hit_dir, float obj_radius, unsigned obj_ix, float min_dp=0.9);
 	void update_pool_table(room_object_t &ball);
 	bool get_zval_for_pool_bottom(point const &pos, float &zval) const;

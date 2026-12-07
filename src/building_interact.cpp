@@ -1613,17 +1613,13 @@ void building_t::run_dynamic_obj_update(vect_room_object_t::iterator obj_it, poi
 	}
 }
 
-bool building_t::maybe_break_room_object(room_object_t &obj, point const &hit_pos, vector3d const &hit_dir, float obj_radius, unsigned obj_ix, float min_dp) {
-	if (!obj.is_tv_or_monitor() && !(obj.is_mirror() && !obj.is_open())) return 0; // not breakable
+bool building_t::break_room_object(room_object_t &obj, unsigned obj_ix, float hit_zval) {
+	// not breakable: checked by caller
 	if (obj.is_broken()) return 0; // already broken
-	if (dot_product(hit_dir, obj.get_dir()) < min_dp) return 0; // didn't hit the front side of the screen or mirror
-	point front_center(obj.get_cube_center());
-	front_center[obj.dim] = obj.d[obj.dim][obj.dir];
-	if (!dist_less_than(hit_pos, front_center, (obj_radius + 0.5*obj.get_length() + 0.2*obj.dz()))) return 0; // not near the screen or mirror center
 	// capture value before breaking; if the player then takes this object, damage will be higher, but we can attribute this to making a mess of broken glass
 	register_broken_object(obj);
 	obj.flags |= RO_FLAG_BROKEN;
-	point const sound_origin(obj.xc(), obj.yc(), hit_pos.z); // generate sound from the hit height
+	point const sound_origin(obj.xc(), obj.yc(), hit_zval); // generate sound from the hit height
 	gen_sound_thread_safe(SOUND_GLASS, local_to_camera_space(sound_origin), 0.7);
 	register_building_sound(sound_origin, 0.7);
 	interior->room_geom->update_draw_state_for_room_object(obj, *this, 0);
@@ -1642,6 +1638,15 @@ bool building_t::maybe_break_room_object(room_object_t &obj, point const &hit_po
 		}
 	}
 	return 1;
+}
+bool building_t::maybe_break_room_object(room_object_t &obj, point const &hit_pos, vector3d const &hit_dir, float obj_radius, unsigned obj_ix, float min_dp) {
+	if (!obj.is_tv_or_monitor() && !(obj.is_mirror() && !obj.is_open())) return 0; // not breakable
+	if (obj.is_broken()) return 0; // already broken
+	if (dot_product(hit_dir, obj.get_dir()) < min_dp) return 0; // didn't hit the front side of the screen or mirror
+	point front_center(obj.get_cube_center());
+	front_center[obj.dim] = obj.d[obj.dim][obj.dir];
+	if (!dist_less_than(hit_pos, front_center, (obj_radius + 0.5*obj.get_length() + 0.2*obj.dz()))) return 0; // not near the screen or mirror center
+	return break_room_object(obj, obj_ix, hit_pos.z);
 }
 
 void rotate_vector_xy(vector3d &v, float theta) {

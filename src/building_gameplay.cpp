@@ -3213,7 +3213,7 @@ unsigned remove_nearby_quads(point const &pos, float dist, quad_batch_draw &qbd)
 }
 
 // spraypaint/marker/eraser/bullet hole
-bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA const &color, unsigned emissive_color_id, room_object const obj_type, point *hit_pos) const {
+bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA const &color, unsigned emissive_color_id, room_object const obj_type, point *hit_pos) {
 	point pos(pos_);
 	vector3d dir(dir_);
 	maybe_inv_rotate_pos_dir(pos, dir);
@@ -3268,6 +3268,7 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 
 	for (auto i = objs.begin(); i != objs_end; ++i) {
 		room_object const type(i->type);
+		unsigned const obj_ix(i - objs.begin());
 		float const pre_tmin(tmin);
 
  		if ((is_wall  && (type == TYPE_PICTURE || type == TYPE_WBOARD || type == TYPE_MIRROR || type == TYPE_DRESS_MIR)) ||
@@ -3281,7 +3282,10 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 				target_obj      = &*i;
 				target_obj_tmin = tmin;
 			}
-			else {hit_color = i->get_color();}
+			else {
+				if (is_bullet && (type == TYPE_MIRROR || type == TYPE_DRESS_MIR)) {break_room_object(*i, obj_ix, i->zc());} // even if not the first object hit?
+				hit_color = i->get_color();
+			}
 		}
 		else if (type == TYPE_CLOSET) {
 			if (!line_int_cube_get_t(pos, pos2, *i, tmin)) continue;
@@ -3296,19 +3300,39 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 			target    = *i;
 			hit_color = int_wall_color; // wall hit color
 		}
-		else if (type == TYPE_STALL || type == TYPE_CUBICLE /*|| type == TYPE_FISHTANK*/) { // fishtank doesn't really work and can be moved or taken
-			cube_t c(*i);
+		else if (type == TYPE_STALL || type == TYPE_CUBICLE) { // Note: fishtank doesn't really work and can be moved or taken
+			if (is_bullet) {
+				cube_t cubes[8];
+				unsigned num_cubes(0);
 
-			if (type == TYPE_STALL && i->shape != SHAPE_SHORT) { // toilet stall, clip cube to wall height
-				float const dz(c.dz());
-				c.z2() -= 0.35*dz; c.z1() += 0.15*dz;
+				if (type == TYPE_STALL) {
+					num_cubes = get_stall_detail_cubes(*i, cubes);
+					min_eq(num_cubes, 4U); // exclude the door, since it can be opened
+				}
+				else { // cubicle
+					get_cubicle_parts(*i, cubes, cubes+2, cubes[4], cubes+5);
+					num_cubes = 8;
+				}
+				for (unsigned n = 0; n < num_cubes; ++n) {
+					if (!line_int_cube_get_t(pos, pos2, cubes[n], tmin)) continue;
+					normal = get_normal_for_ray_cube_int_xy((pos + tmin*delta), cubes[n], tolerance);
+					target = cubes[n]; hit_color = i->color;
+				}
 			}
-			float tmin0(tmin);
-			if (!line_int_cube_get_t(pos, pos2, c, tmin0)) continue;
-			if (i->contains_pt(pos))                       continue; // inside stall/cubicle, can't paint the exterior
-			vector3d const n(get_normal_for_ray_cube_int_xy((pos + tmin0*delta), c, tolerance)); // should always return a valid normal
-			if (n[i->dim] != 0) {walls_blocked = 1; continue;} // only the side walls count; avoids dealing with open doors
-			tmin = tmin0; normal = n; target = c; hit_color = i->color;
+			else {
+				cube_t c(*i);
+
+				if (type == TYPE_STALL && i->shape != SHAPE_SHORT) { // toilet stall, clip cube to wall height
+					float const dz(c.dz());
+					c.z2() -= 0.35*dz; c.z1() += 0.15*dz;
+				}
+				float tmin0(tmin);
+				if (!line_int_cube_get_t(pos, pos2, c, tmin0)) continue;
+				if (i->contains_pt(pos))                       continue; // inside stall/cubicle, can't paint the exterior
+				vector3d const n(get_normal_for_ray_cube_int_xy((pos + tmin0*delta), c, tolerance)); // should always return a valid normal
+				if (n[i->dim] != 0) {walls_blocked = 1; continue;} // only the side walls count; avoids dealing with open doors
+				tmin = tmin0; normal = n; target = c; hit_color = i->color;
+			}
 		}
 		else if ((type == TYPE_STAIR_WALL && !(i->flags & RO_FLAG_HAS_EXTRA)) || // plaster (non-lattice stair wall)
 			type == TYPE_WINDOW || type == TYPE_PG_WALL || ((type == TYPE_PG_PILLAR || type == TYPE_OFF_PILLAR) && i->shape == SHAPE_CUBE) ||
@@ -3319,14 +3343,18 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 			target    = *i;
 			hit_color = i->get_color();
 			on_glass |= (type == TYPE_INT_WINDOW); // okay if we hit something else later
+			if (is_bullet && type == TYPE_INT_WINDOW) {} // add bullet hole/cracks to window?
 		}
 		else if (is_bullet) { // bullets are small and can hit smaller objects
-			if (i->type == TYPE_METAL_BAR /*|| i->is_metal_model()*/) { // add sparks
+			if (i->type == TYPE_METAL_BAR || i->type == TYPE_LOCKER || i->type == TYPE_FCABINET /*|| i->is_metal_model()*/) { // add sparks
 				if (!line_int_cube_get_t(pos, pos2, *i, tmin)) continue;
 				normal    = get_normal_for_ray_cube_int_xyz((pos + tmin*delta), *i, tolerance); // should always return a valid normal
 				target    = *i;
 				hit_color = colorRGBA((i->get_color() + WHITE)*0.5, 2.0); // make lighter and set alpha=2.0 as special flag for spark emitter
-				spark_obj_id = (i - objs.begin());
+				spark_obj_id = obj_ix;
+			}
+			else if (i->is_tv_or_monitor() && line_int_cube_get_t(pos, pos2, *i, tmin)) { // can break
+				break_room_object(*i, obj_ix, i->zc()); // even if not the first object hit?
 			}
 		}
 	} // for i
