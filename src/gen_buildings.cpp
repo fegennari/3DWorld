@@ -1342,7 +1342,7 @@ public:
 	}
 
 	void add_cube(building_t const &bg, cube_t const &cube, tid_nm_pair_t const &tex, colorRGBA const &color,
-		bool swap_txy=0, unsigned dim_mask=7, bool skip_bottom=0, bool skip_top=0, bool ws_texture=0)
+		bool swap_txy=0, unsigned dim_mask=7, bool skip_bottom=0, bool skip_top=0, bool ws_texture=0, bool invert_normals=0)
 	{
 		assert(dim_mask != 0); // must draw at least some face
 		auto &verts(get_verts(tex));
@@ -1361,11 +1361,12 @@ public:
 			for (unsigned j = 0; j < 2; ++j) { // iterate over opposing sides, min then max
 				if (skip_bottom && n == 2 && j == 0) continue; // skip bottom side
 				if (skip_top    && n == 2 && j == 1) continue; // skip top    side
-				if (dim_mask & (1<<(2*n+j+3)))       continue; // check for disabled faces
-				if (n < 2 && is_rotated) {set_rotated_normal(vert, bg, norm, n, j);} // XY only
+				unsigned const dir(bool(j) ^ invert_normals);
+				if (dim_mask & (1<<(2*n+dir+3)))     continue; // check for disabled faces
+				if (n < 2 && is_rotated) {set_rotated_normal(vert, bg, norm, n, dir);} // XY only
 				else {vert.n[i] = 0; vert.n[d] = 0; vert.n[n] = (j ? 127 : -128);} // -1.0 or 1.0
 				point pt; // parameteric position within cube in [vec3(0), vec3(1)]
-				pt[n] = j; // our cube face, in direction of normal
+				pt[n] = dir; // our cube face, in direction of normal
 				pt[d] = 0.0;
 				pt[i] = !j; // need to orient the vertices differently for each side
 				EMIT_VERTEX_SIMPLE(); // 0 !j
@@ -1761,7 +1762,7 @@ int get_building_door_tid(unsigned type) { // exterior doors, and interior doors
 void add_driveway_or_porch(building_draw_t &bdraw, building_t const &building, cube_t const &c, colorRGBA const &color, bool skip_bottom) {
 	if (c.is_all_zeros()) return;
 	tid_nm_pair_t const tex(get_concrete_texture());
-	bdraw.add_section(building, 0, c, tex, color, 7, skip_bottom, 0, 1, 0); // all dims, no AO
+	bdraw.add_cube(building, c, tex, color, 0, 7, skip_bottom, 0, 1); // all dims
 }
 
 tid_nm_pair_t building_t::get_basement_wall_texture() const { // okay to call if there's no basement
@@ -2509,7 +2510,7 @@ void building_t::get_all_drawn_interior_verts(building_draw_t &bdraw) {
 		dim_mask |= (1 << (i->get_door_face_id() + 3)); // disable the face for the door opening
 		cube_t shaft(*i);
 		shaft.z2() -= ELEVATOR_Z2_SHIFT*fc_thickness*(i->under_skylight ? 1.0 : 0.25); // avoid clipping through skylights
-		bdraw.add_section(*this, 0, shaft, mat.wall_tex, mat.wall_color, dim_mask, 0, 0, 1, 0); // outer elevator is textured like the walls
+		bdraw.add_cube(*this, shaft, mat.wall_tex, mat.wall_color, 0, dim_mask, 0, 0, 1); // outer elevator is textured like the walls
 		cube_t entrance(shaft);
 		entrance.d[dim][!dir] = entrance.d[dim][dir] + (dir ? -1.0f : 1.0f)*spacing; // set correct thickness
 
@@ -2518,20 +2519,20 @@ void building_t::get_all_drawn_interior_verts(building_draw_t &bdraw) {
 			frame.d[!dim][d] = frame.d[!dim][!d] + (d ? 1.0f : -1.0f)*frame_width; // set position
 			unsigned dim_mask2(3); // x and y dims enabled
 			dim_mask2 |= (1 << (2*(!dim) + (!d) + 3)); // 3 faces drawn
-			bdraw.add_section(*this, 0, frame, mat.wall_tex, mat.wall_color, dim_mask2, 0, 0, 1, 0);
+			bdraw.add_cube(*this, frame, mat.wall_tex, mat.wall_color, 0, dim_mask2, 0, 0, 1);
 		}
 		cube_t inner_cube(shaft);
 		inner_cube.expand_by_xy(-spacing);
 		// add interior of elevator by drawing the inside of the cube with a slightly smaller size, with invert_normals=1; normal mapped?
 		tid_nm_pair_t wall_panel_tex(FENCE_TEX, -1, 16.0, 16.0);
 		wall_panel_tex.set_specular(0.1, 50.0);
-		bdraw.add_section(*this, 0, inner_cube, wall_panel_tex, WHITE, dim_mask, 0, 0, 1, 0, 0.0, 0, 1.0, 1);
-		if (i->under_skylight) {bdraw.add_section(*this, 0, shaft, mat.wall_tex, WHITE, 4, 1, 0, 1, 0);} // under skylight, draw top surface only
+		bdraw.add_cube(*this, inner_cube, wall_panel_tex, WHITE, 0, dim_mask, 0, 0, 1, 1);
+		if (i->under_skylight) {bdraw.add_cube(*this, shaft, mat.wall_tex, WHITE, 0, 4, 1, 0);} // under skylight, draw top surface only
 		// Note elevator doors are dynamic and are drawn as part of room_geom
 	} // for i
 	if (has_attic()) {
 		// add inside surface of attic access hole; could be draw as room geom if needed
-		bdraw.add_section(*this, 0, interior->attic_access, mat.wall_tex, mat.wall_color, 3, 0, 0, 1, 0, 0.0, 0, 1.0, 1); // no AO; X/Y dims only, inverted normals
+		bdraw.add_cube(*this, interior->attic_access, mat.wall_tex, mat.wall_color, 0, 3, 0, 0, 1, 1); // X/Y dims only, inverted normals
 
 		if (!skylights.empty()) { // add interior of skylight trim
 			for (tquad_with_ix_t const &tq : roof_tquads) {
@@ -2564,8 +2565,8 @@ void building_t::get_walkway_interior_verts(building_draw_t &bdraw, building_wal
 		float const zval(ground_floor_z1 + f*floor_spacing), next_zval(zval + floor_spacing);
 		set_cube_zvals(ww_floor, zval, zval+fc_thick);
 		set_cube_zvals(ww_ceil,  next_zval-fc_thick, next_zval);
-		bdraw.add_section(*this, 0, ww_floor, mat.floor_tex, mat.floor_color, 4, 1, 0, 1, 0); // no AO; top only
-		bdraw.add_section(*this, 0, ww_ceil,  mat.ceil_tex,  mat.ceil_color,  4, 0, 1, 1, 0); // no AO; bottom only; applies to apartments and hotels as well
+		bdraw.add_cube(*this, ww_floor, mat.floor_tex, mat.floor_color, 0, 4, 1, 0, 1); // top only
+		bdraw.add_cube(*this, ww_ceil,  mat.ceil_tex,  mat.ceil_color,  0, 4, 0, 1, 1); // bottom only; applies to apartments and hotels as well
 	}
 	// walls on all 4 sides; walls extend through all floors; unlike normal exterior walls, these are windowless and have thickness
 	for (unsigned dim = 0; dim < 2; ++dim) {
@@ -2585,11 +2586,11 @@ void building_t::get_walkway_interior_verts(building_draw_t &bdraw, building_wal
 					for (unsigned s = 0; s < 2; ++s) { // {left, right} side
 						cube_t side(wall);
 						side.d[!dim][!s] = w.door_bounds[d][s];
-						bdraw.add_section(*this, 0, side, mat.wall_tex, wall_color, dim_mask, 1, 1, 1, 0); // no AO; skip bottom and top
+						bdraw.add_cube(*this, side, mat.wall_tex, wall_color, 0, dim_mask, 1, 1, 1); // skip bottom and top
 					}
 				}
 				else { // draw full wall
-					bdraw.add_section(*this, 0, wall, mat.wall_tex, wall_color, dim_mask, 1, 1, 1, 0); // no AO; skip bottom and top
+					bdraw.add_cube(*this, wall, mat.wall_tex, wall_color, 0, dim_mask, 1, 1, 1); // skip bottom and top
 				}
 			}
 			else { // draw sides with (real) cutouts for windows
@@ -2623,7 +2624,7 @@ void building_t::get_walkway_interior_verts(building_draw_t &bdraw, building_wal
 					if (num_segs == 0) { // short segment with no window
 						float const zval(ground_floor_z1 + bot_floor*floor_spacing);
 						set_cube_zvals(wseg, zval, (zval + (top_floor - bot_floor)*floor_spacing));
-						bdraw.add_section(*this, 0, wseg, mat.wall_tex, wall_color, dim_mask, 1, 1, 1, 0); // no AO; skip bottom and top
+						bdraw.add_cube(*this, wseg, mat.wall_tex, wall_color, 0, dim_mask, 1, 1, 1); // skip bottom and top
 						continue;
 					}
 					if (!(num_segs & 1)) {++num_segs;} // must be odd
@@ -2633,7 +2634,7 @@ void building_t::get_walkway_interior_verts(building_draw_t &bdraw, building_wal
 					dim_mask |= (1 << unsigned(!dim)); // draw edges
 
 					for (unsigned n = 0; n < num_segs; n += 2) { // alternate seg - window - seg
-						bdraw.add_section(*this, 0, seg, mat.wall_tex, wall_color, dim_mask, 1, 1, 1, 0); // no AO; skip bottom and top
+						bdraw.add_cube(*this, seg, mat.wall_tex, wall_color, 0, dim_mask, 1, 1, 1); // skip bottom and top
 						seg.translate_dim(!dim, 2.0*seg_len);
 					}
 					for (unsigned f = bot_floor; f < top_floor; ++f) { // add top and bottom strips for each floor
@@ -2642,8 +2643,8 @@ void building_t::get_walkway_interior_verts(building_draw_t &bdraw, building_wal
 						cube_t bot(wseg), top(wseg);
 						set_cube_zvals(bot, zval, wz1);
 						set_cube_zvals(top, wz2,  next_zval);
-						bdraw.add_section(*this, 0, bot, mat.wall_tex, wall_color, (dim_mask | 4), 1, 0, 1, 0); // no AO; skip bottom
-						bdraw.add_section(*this, 0, top, mat.wall_tex, wall_color, (dim_mask | 4), 0, 1, 1, 0); // no AO; skip top
+						bdraw.add_cube(*this, bot, mat.wall_tex, wall_color, 0, (dim_mask | 4), 1, 0, 1); // skip bottom
+						bdraw.add_cube(*this, top, mat.wall_tex, wall_color, 0, (dim_mask | 4), 0, 1, 1); // skip top
 						// add windows
 						cube_with_ix_t window(wseg, (2*dim + d));
 						set_cube_zvals(window, wz1, wz2);
