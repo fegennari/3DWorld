@@ -1361,6 +1361,7 @@ public:
 			for (unsigned j = 0; j < 2; ++j) { // iterate over opposing sides, min then max
 				if (skip_bottom && n == 2 && j == 0) continue; // skip bottom side
 				if (skip_top    && n == 2 && j == 1) continue; // skip top    side
+				if (dim_mask & (1<<(2*n+j+3)))       continue; // check for disabled faces
 				if (n < 2 && is_rotated) {set_rotated_normal(vert, bg, norm, n, j);} // XY only
 				else {vert.n[i] = 0; vert.n[d] = 0; vert.n[n] = (j ? 127 : -128);} // -1.0 or 1.0
 				point pt; // parameteric position within cube in [vec3(0), vec3(1)]
@@ -2246,7 +2247,9 @@ void building_t::get_all_drawn_exterior_verts(building_draw_t &bdraw) { // exter
 					logo.d[!dim][!d] = edge;
 					logo.d[!dim][ d] = to_draw.d[!dim][d] = edge + (d ? 1.0 : -1.0)*height; // square
 					logo.expand_in_dim(dim, offset); // slight expand to prevent Z-fighting
-					bdraw.add_cube(*this, logo, logo_tex, WHITE, 0, (dim ? 2 : 1), 1, 1);
+					bool const dir(bcube.get_center_dim(dim) < i->get_center_dim(dim));
+					unsigned const dim_mask((dim ? 2 : 1) | (1 << (2*dim + (!dir) + 3))); // front face only
+					bdraw.add_cube(*this, logo, logo_tex, WHITE, 0, dim_mask, 1, 1);
 				} // for d
 			}
 			add_sign_text(*i, bdraw.get_text_verts());
