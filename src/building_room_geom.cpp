@@ -623,7 +623,7 @@ void building_room_geom_t::add_drawers(room_object_t const &c, float tscale, vec
 }
 
 void building_room_geom_t::draw_mirror_surface(room_object_t const &c, cube_t const &mirror, bool dim, bool dir, bool shadowed) {
-	unsigned const skip_faces(get_face_mask(dim, dir));
+	unsigned skip_faces(get_face_mask(dim, dir));
 	// draw only the front face; use dim/dir rather than from c; doesn't need to be emissive
 	get_material(tid_nm_pair_t(REFLECTION_TEXTURE_ID, 0.0, shadowed)).add_cube_to_verts(mirror, WHITE, zero_vector, skip_faces, !dim);
 	// draw untextured quad behind the mirror that will be drawn when the mirror is visible through a window
@@ -635,6 +635,7 @@ void building_room_geom_t::draw_mirror_surface(room_object_t const &c, cube_t co
 	if (c.is_broken()) {
 		cube_t crack(mirror);
 		crack.d[dim][dir] += backing_shift; // move out to prevent z-fighting
+		if (c.in_jail()) {skip_faces = ~get_skip_mask_for_xy(dim);} // one way police station mirror; draw crack on the back side
 		rgeom_mat_t &mat(get_crack_material(c, 1)); // alpha=1 (opaque center)
 		mat.add_cube_to_verts(crack, apply_light_color(c, WHITE), all_zeros, skip_faces, !dim, (c.obj_id&1), (c.obj_id&2)); // X/Y mirror based on obj_id
 	}
