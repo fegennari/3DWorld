@@ -1901,7 +1901,7 @@ void building_t::get_all_drawn_exterior_verts(building_draw_t &bdraw) { // exter
 	// apply special building roof and wall colors; should this be set earlier?
 	if (metal_roof    ) {
 		roof_color = blend_color(roof_color, WHITE, 0.5, 0); // lighten roof color; not reflected in overhead map mode
-		roof_tex   = roof_acc_tex = get_corr_metal_texture(0.25 * mat.roof_tex.tscale_x);
+		roof_tex   = roof_acc_tex = get_corr_metal_texture(1.6); // Note: ignores mat.roof_tex.tscale_x
 		tid_mapper.register_roof_texture(roof_tex.tid);
 	}
 	if (concrete_roof ) {
