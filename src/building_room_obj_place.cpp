@@ -1588,7 +1588,7 @@ bool building_t::reassign_room_as_bedroom(rand_gen_t rgen, light_ix_assign_t &li
 		interior->remove_objects_in_room(c.room_id, objs_start, z1, z2, lights_bcubes); // only remove objects from old room if valid placement, and don't remove newly added objects
 		room.assign_to(RTYPE_BED, c.floor_id, 0, 1); // locked=0, force=1
 		// add lights as blockers so that we don't place house vents over them
-		for (cube_t const &l : lights_bcubes) {interior->room_geom->objs.emplace_back(l, TYPE_BLOCKER, c.room_id, 0, 0, (RO_FLAG_NOCOLL | RO_FLAG_INVIS), light_amt);}
+		for (cube_t const &l : lights_bcubes) {interior->room_geom->objs.emplace_back(l, TYPE_BLOCKER, c.room_id, 0, 0, RO_FLAG_INVIS, light_amt);}
 		bool const is_ground_floor(room.z1() == ground_floor_z1 && c.floor_id == 0);
 		add_outlets_to_room       (rgen, room, zval, c.room_id, objs_start, is_ground_floor, 0);
 		add_light_switches_to_room(rgen, room, zval, c.room_id, objs_start, is_ground_floor, 0, is_lit);

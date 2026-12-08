@@ -387,7 +387,7 @@ cube_t building_t::add_restaurant_counter(cube_t const &wall, bool dim, bool dir
 	blocker.z1() = wall.z1();
 	objs.emplace_back(blocker, TYPE_COLLIDER, room_id, dim, RO_FLAG_INVIS, 0, light_amt, SHAPE_CUBE); // for player and people
 	blocker.expand_in_dim(dim, clearance);
-	objs.emplace_back(blocker, TYPE_BLOCKER,  room_id, dim, (RO_FLAG_INVIS | RO_FLAG_NOCOLL), 0, light_amt, SHAPE_CUBE); // for objects
+	objs.emplace_back(blocker, TYPE_BLOCKER,  room_id, dim, RO_FLAG_INVIS, 0, light_amt, SHAPE_CUBE); // for objects
 	cube_t place_area(counter);
 	place_area.expand_in_dim(!dim, -wall_thickness); // skip ends, which may be inside the wall trim
 	float const counter_len(place_area.get_sz_dim(!dim));

@@ -1116,7 +1116,7 @@ void building_t::add_industrial_machines(rand_gen_t rgen, room_t const &room, cu
 						h_pipe.union_with_cube(ext_pipe); // extend pipe
 						unsigned const flags(RO_FLAG_LIT | (conn_up ? RO_FLAG_NOCOLL : 0)); // cast shadows; only collide if going down
 						objs.emplace_back(v_pipe, TYPE_PIPE,    room_id, 0, 1, flags, tot_light_amt, SHAPE_CYLIN, pipe_color);
-						objs.emplace_back(v_pipe, TYPE_BLOCKER, room_id, 0, 0, (RO_FLAG_NOCOLL | RO_FLAG_INVIS), 1.0); // add blocker over pipe so that we don't intersect it with sprinklers
+						objs.emplace_back(v_pipe, TYPE_BLOCKER, room_id, 0, 0, RO_FLAG_INVIS, 1.0); // add blocker over pipe so that we don't intersect it with sprinklers
 						connected = 1; conn_dir = d;
 					} // for e
 				} // for D
