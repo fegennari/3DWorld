@@ -774,11 +774,12 @@ void building_t::add_door_sign(string const &text, room_t const &room, float zva
 		sign.expand_in_dim(!i->dim, -(0.5 - sign_hwidth)*door_width); // shrink a bit
 		sign.d[i->dim][side] += side_sign*0.06*wall_thickness; // make nonzero area; less than picture depth so that picture goes over sign
 
+		// check for intersections with orthogonal walls; needed for inside corner offices and non-hallway floorplans;
 		// skip this check for rooms that require signs such as bathrooms, and in cases where we know there are no inside corners
-		if (!no_check_adj_walls && interior->has_sec_hallways) {
+		if (!no_check_adj_walls && (interior->has_sec_hallways || !has_pri_hall())) {
 			cube_t test_cube(sign);
 			test_cube.translate_dim(i->dim, side_sign*0.1*wall_thickness); // move out in front of the current wall to avoid colliding with it (in case of T-junction)
-			if (has_bcube_int(test_cube, interior->walls[!i->dim])) continue; // check for intersections with orthogonal walls; needed for inside corner offices
+			if (has_bcube_int(test_cube, interior->walls[!i->dim])) continue;
 		}
 		cube_t sign_pad(sign);
 		sign_pad.expand_in_dim(i->dim, wall_thickness); // extend into the wall

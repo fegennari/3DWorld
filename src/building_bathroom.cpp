@@ -360,7 +360,9 @@ bool building_t::add_bathroom_objs(rand_gen_t rgen, room_t &room, float &zval, u
 		bounds.expand_by(-0.01*wall_thickness); // shrink slightly to prevent Z-figthing
 		place_model_along_wall(OBJ_MODEL_URINAL, TYPE_URINAL, room, 0.4, rgen, urinal_zval, room_id, tot_light_amt, bounds, objs_start, 2.0, 4, 0, WHITE, 0, 0, 0, 0, 0.0, 1);
 	}
-	if ((room.is_office || is_conv_store()) && !room.is_nested()) {add_door_sign("Restroom", room, zval, room_id);} // add office/store bathroom sign; not for hospital rooms
+	if ((room.is_office || is_office_bldg() || is_conv_store() || is_police_stat()) && !room.is_nested()) { // add office/store bathroom sign; not for hospital rooms
+		add_door_sign("Restroom", room, zval, room_id);
+	}
 	return placed_obj;
 }
 
