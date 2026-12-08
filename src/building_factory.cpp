@@ -886,6 +886,16 @@ void building_t::add_industrial_objs(rand_gen_t rgen, room_t const &room, float 
 			} // for n
 			objs[blocker_ix].remove();
 		}
+		// add blockers for office doorway
+		cube_t door_area(interior->ind_info->floor_space);
+		door_area.expand_by_xy(wall_thick);
+
+		for (door_stack_t const &ds : interior->door_stacks) {
+			if (!door_area.contains_cube(ds)) continue;
+			cube_t blocker(ds.get_true_bcube());
+			blocker.expand_in_dim(ds.dim, 2.0*clearance); // make sure it extends into the room
+			objs.emplace_back(blocker, TYPE_BLOCKER, room_id, ds.dim, 0, RO_FLAG_INVIS, light_amt);
+		}
 		// add transformer(s)
 		unsigned const num_transformers(room_is_powergen ? (4 + (rgen.rand()%5)) : 1); // 1 for factory, 4-8 for powerplant (though they may not all be placed)
 		float const tzval(zval - TRANSFORMER_Z_SHIFT*0.6*window_vspace); // transformer is slightly below floor level

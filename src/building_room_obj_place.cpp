@@ -2023,8 +2023,9 @@ bool building_t::place_model_along_wall(unsigned model_id, room_object type, roo
 	vector3d sz(building_obj_model_loader.get_model_world_space_size(model_id)); // D, W, H
 	if (sideways) {swap(sz[0], sz[1]);}
 	unsigned const obj_id(objs.size());
+	bool const add_door_clearance(0);
 	if (!place_obj_along_wall(type, room, height*get_window_vspace(), sz, rgen, zval, room_id, tot_light_amt, place_area, objs_start,
-		front_clearance, 0, pref_orient, pref_centered, color, not_at_window, SHAPE_CUBE, side_clearance, extra_flags, not_ext_wall, force_pref)) return 0;
+		front_clearance, add_door_clearance, pref_orient, pref_centered, color, not_at_window, SHAPE_CUBE, side_clearance, extra_flags, not_ext_wall, force_pref)) return 0;
 	if (sideways) {objs[obj_id].dim ^= 1;}
 	objs[obj_id].item_flags = get_sub_model_id(model_id);
 	return 1;
