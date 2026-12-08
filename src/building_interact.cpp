@@ -993,7 +993,12 @@ bool building_t::interact_with_object(unsigned obj_ix, point const &int_pos, poi
 	else if (type == TYPE_CLOSET || type == TYPE_STALL) {
 		if (!obj.is_open()) { // not yet open
 			// remove any spraypaint or marker that's on the door; would be better if we could move it with the door, or add it back when the door is closed
-			cube_t door(get_open_closet_door(obj));
+			cube_t door;
+			if (type == TYPE_CLOSET) {door = get_open_closet_door(obj);}
+			else { // stall
+				door = obj;
+				set_wall_width(door, obj.d[obj.dim][!obj.dir], 0.025*obj.dz(), obj.dim); // front wall; close enough
+			}
 			door.expand_in_dim(obj.dim, get_wall_thickness());
 			remove_paint_in_cube(door, 1); // use the door before it's opened; inc_bullet_holes=1
 		}

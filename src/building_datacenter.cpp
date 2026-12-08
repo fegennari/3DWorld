@@ -7,8 +7,6 @@
 
 extern object_model_loader_t building_obj_model_loader;
 
-int select_dc_battery_model();
-
 
 // returns the hallway, if one was created
 cube_t building_t::create_datacenter_floorplan(unsigned part_id, float window_hspacing[2], int num_windows_per_side[2], rand_gen_t &rgen) {

@@ -206,7 +206,7 @@ void setup_bldg_obj_types() {
 	bldg_obj_types[TYPE_GAUGE     ] = bldg_obj_type_t(0, 0, 0, 0, 1, 0, 0,  0.0,  0.0,   "gauge"); // detail object
 	bldg_obj_types[TYPE_PALLET    ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 2, 10.0,  35.0,  "pallet");
 	bldg_obj_types[TYPE_SHELF_WALL] = bldg_obj_type_t(1, 1, 1, 0, 1, 0, 1,  0.0,  0.0,   "shelf wall");
-	bldg_obj_types[TYPE_VENDING   ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 1, 8000.0,500.0, "vending machine");
+	bldg_obj_types[TYPE_VENDING   ] = bldg_obj_type_t(1, 1, 1, 0, 0, 0, 1, 8000.0,500.0, "vending machine"); // can't pick up due to paint and bullet holes
 	bldg_obj_types[TYPE_MED_CAB   ] = bldg_obj_type_t(0, 0, 0, 1, 0, 0, 1, 40.0,  10.0,  "medicine cabinet");
 	bldg_obj_types[TYPE_LOCKER    ] = bldg_obj_type_t(1, 1, 1, 0, 1, 0, 1, 100.0, 50.0,  "locker");
 	bldg_obj_types[TYPE_TESTTUBE  ] = bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 10.0,  0.05,  "tube of blood"); // blood, until we have different liquids
@@ -3138,7 +3138,7 @@ void building_t::handle_vert_cylin_tape_collision(point &cur_pos, point const &p
 	else {tape_qbd.moving_vert_cyilin_int_tape(cur_pos, prev_pos, z1, z2, radius, 0.85, is_player);} // slow_amt=0.85
 }
 
-// spraypaint, markers, and decals
+// spraypaint, markers, bullet holes, and decals
 
 bool line_int_cube_get_t(point const &p1, point const &p2, cube_t const &cube, float &tmin) {
 	float tmin0(0.0), tmax0(1.0);
@@ -3260,7 +3260,7 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 	vect_room_object_t &objs(interior->room_geom->objs);
 	auto objs_end(interior->room_geom->get_placed_objs_end()); // skip buttons/stairs/elevators
 	float const floor_spacing(get_window_vspace());
-	bool const is_wall(normal.x != 0.0 || normal.y != 0.0), is_floor(normal == plus_z);
+	bool const is_wall(normal.x != 0.0 || normal.y != 0.0), is_floor(normal == plus_z), is_ceil(normal == -plus_z);
 	bool walls_blocked(0);
 	room_object_t *target_obj=nullptr;
 	float target_obj_tmin(0.0);
@@ -3271,8 +3271,8 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 		unsigned const obj_ix(i - objs.begin());
 		float const pre_tmin(tmin);
 
- 		if ((is_wall  && (type == TYPE_PICTURE || type == TYPE_WBOARD || type == TYPE_MIRROR || type == TYPE_DRESS_MIR)) ||
-			(is_floor && (type == TYPE_RUG || type == TYPE_FLOORING)) ||
+ 		if ((is_wall  && (type == TYPE_PICTURE || type == TYPE_WBOARD || type == TYPE_MIRROR || type == TYPE_DRESS_MIR || type == TYPE_VENT)) ||
+			(is_floor && (type == TYPE_RUG || type == TYPE_FLOORING)) || (is_ceil && type == TYPE_VENT) ||
 			(type == TYPE_POOL_TILE && i->shape == SHAPE_CUBE) || type == TYPE_ROCK_WALL)
 		{
 			if (!line_int_cube_get_t(pos, pos2, *i, tmin)) continue;
@@ -3304,11 +3304,7 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 			if (is_bullet) {
 				cube_t cubes[8];
 				unsigned num_cubes(0);
-
-				if (type == TYPE_STALL) {
-					num_cubes = get_stall_detail_cubes(*i, cubes);
-					min_eq(num_cubes, 4U); // exclude the door, since it can be opened
-				}
+				if (type == TYPE_STALL) {num_cubes = get_stall_detail_cubes(*i, cubes);}
 				else { // cubicle
 					get_cubicle_parts(*i, cubes, cubes+2, cubes[4], cubes+5);
 					num_cubes = 8;
@@ -3336,7 +3332,7 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 		}
 		else if ((type == TYPE_STAIR_WALL && !(i->flags & RO_FLAG_HAS_EXTRA)) || // plaster (non-lattice stair wall)
 			type == TYPE_WINDOW || type == TYPE_PG_WALL || ((type == TYPE_PG_PILLAR || type == TYPE_OFF_PILLAR) && i->shape == SHAPE_CUBE) ||
-			type == TYPE_FALSE_DOOR || type == TYPE_SHELF_WALL || type == TYPE_VENDING || type == TYPE_INT_WINDOW /*|| type == TYPE_SIGN*/) // sign text overlays and don't work
+			type == TYPE_FALSE_DOOR || type == TYPE_SHELF_WALL || type == TYPE_VENDING || type == TYPE_INT_WINDOW /*|| type == TYPE_SIGN*/) // sign text overlays don't work
 		{
 			if (!line_int_cube_get_t(pos, pos2, *i, tmin)) continue;
 			normal    = get_normal_for_ray_cube_int_xy((pos + tmin*delta), *i, tolerance); // should always return a valid normal
@@ -3346,7 +3342,11 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 			if (is_bullet && type == TYPE_INT_WINDOW) {} // add bullet hole/cracks to window?
 		}
 		else if (is_bullet) { // bullets are small and can hit smaller objects
-			if (i->type == TYPE_METAL_BAR || i->type == TYPE_LOCKER || i->type == TYPE_FCABINET /*|| i->is_metal_model()*/) { // add sparks
+			if (i->type == TYPE_METAL_BAR || i->type == TYPE_LOCKER || i->type == TYPE_FCABINET || i->type == TYPE_MWAVE || type == TYPE_BRK_PANEL || type == TYPE_FURNACE ||
+				(i->type == TYPE_DUCT && i->shape == SHAPE_CUBE) || type == TYPE_SERVER || type == TYPE_SAFE || type == TYPE_IBEAM || type == TYPE_HVAC_UNIT ||
+				type == TYPE_VENDING || type == TYPE_FOOD_TRAY || (type == TYPE_KITCH_APP && i->item_flags == KCA_LP_FRIDGE) /*battery*/
+				/*|| i->is_metal_model()*/) // TYPE_MACHINE? TYPE_COM_FRIDGE? TYPE_BOILER?
+			{ // add sparks
 				if (!line_int_cube_get_t(pos, pos2, *i, tmin)) continue;
 				normal    = get_normal_for_ray_cube_int_xyz((pos + tmin*delta), *i, tolerance); // should always return a valid normal
 				target    = *i;
