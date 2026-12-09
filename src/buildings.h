@@ -502,7 +502,7 @@ struct paint_draw_t {
 };
 struct building_decal_manager_t {
 	paint_draw_t paint_draw[2]; // {interior, exterior}
-	quad_batch_draw blood_qbd[2], tp_qbd, glass_qbd, burn_qbd, graffiti_qbd; // blood_qbd: {red human blood, bug guts or stains}
+	quad_batch_draw blood_qbd[2], tp_qbd, glass_qbd, burn_qbd, graffiti_qbd, crack_qbd; // blood_qbd: {red human blood, bug guts or stains}
 	quad_batch_draw_untex pend_tape_qbd;
 	tape_quad_batch_draw tape_qbd; // for tape, but not pend_tape because it hasn't been placed yet
 	rand_gen_t rgen;
@@ -572,6 +572,14 @@ struct droplet_spawner_t {
 	float radius, period, last_spawned=0.0;
 	colorRGBA color;
 	droplet_spawner_t(point const &pos_, float radius_, float period_, colorRGBA const &color_) : pos(pos_), radius(radius_), period(period_), color(color_) {}
+};
+
+struct crack_cluster_t {
+	cube_t window;
+	point center;
+	bool dim;
+	vector<point> end_pts; // each crack line goes from center to one end point
+	crack_cluster_t(cube_t const &w, point const &c, bool d) : window(w), center(c), dim(d) {}
 };
 
 struct index_pair_t {
@@ -804,6 +812,7 @@ struct building_room_geom_t {
 	vector<unsigned> moved_obj_ids;
 	vector<particle_source_t> steam_emitters;
 	vector<punching_bag_t> punching_bags;
+	vector<crack_cluster_t> crack_clusters;
 	vect_rat_t    rats, sewer_rats, pet_rats;
 	vect_spider_t spiders, sewer_spiders;
 	vect_snake_t  snakes, pet_snakes;
@@ -1121,6 +1130,7 @@ struct building_room_geom_t {
 	void remove_obj_update_poi(unsigned obj_id);
 	void move_obj_update_poi(unsigned obj_id, vector3d const &delta);
 	bool player_pickup_object(building_t &building, point const &at_pos, vector3d const &in_dir);
+	void add_window_crack_lines(point const &hit_pos, cube_t const &window, int dim);
 	void set_factory_machine_seed(unsigned rseed1, unsigned rseed2);
 	void set_factory_machine_seed_from_obj(room_object_t const &obj) {set_factory_machine_seed(obj.item_flags, obj.obj_id);}
 	void update_draw_state_for_room_object(room_object_t const &obj, building_t &building, bool was_taken);

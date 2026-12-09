@@ -212,11 +212,23 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 			type == TYPE_FALSE_DOOR || type == TYPE_SHELF_WALL || type == TYPE_VENDING || type == TYPE_INT_WINDOW /*|| type == TYPE_SIGN*/) // sign text overlays don't work
 		{
 			if (!line_int_cube_get_t(pos, pos2, *i, tmin)) continue;
-			normal    = get_normal_for_ray_cube_int_xy((pos + tmin*delta), *i, tolerance); // should always return a valid normal
+			point const hit_pos(pos + tmin*delta);
+			normal    = get_normal_for_ray_cube_int_xy(hit_pos, *i, tolerance); // should always return a valid normal
 			target    = *i;
 			hit_color = i->get_color();
 			on_glass |= (type == TYPE_INT_WINDOW); // okay if we hit something else later
-			if (is_bullet && type == TYPE_INT_WINDOW) {} // add bullet hole/cracks to window?
+			
+			if (is_bullet && type == TYPE_INT_WINDOW) { // add bullet hole/cracks to window
+				// Note: this is a candidate, but we can say the bullet went through another object to hit the window
+				cube_t window(*i);
+
+				if (window.z1() >= ground_floor_z1 && window.dz() > floor_spacing) { // not in the mall; split window by floor
+					int const floor_ix(floor((hit_pos.z - window.z1())/floor_spacing));
+					window.z1() = window.z1() + floor_ix*floor_spacing;
+					window.z2() = window.z1() + floor_spacing;
+				}
+				interior->room_geom->add_window_crack_lines(hit_pos, window, i->dim);
+			}
 		}
 		else if (is_bullet) { // bullets are small and can hit smaller objects
 			if (i->type == TYPE_METAL_BAR || i->type == TYPE_LOCKER || i->type == TYPE_FCABINET || i->type == TYPE_MWAVE || type == TYPE_BRK_PANEL || type == TYPE_FURNACE ||
@@ -378,6 +390,59 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 	record_building_damage(is_spraypaint ? 1.0 : (is_bullet ? 10.0 : 0.1)); // spraypaint does more damage than markers, and bullets do the most damage
 	if (target_obj != nullptr && tmin == target_obj_tmin) {target_obj->flags |= RO_FLAG_BROKEN;} // damage pictures and rugs
 	return 1;
+}
+
+point line_line_int_2d(point const &p1, point const &p2, point const &l1, point const &l2, int dim) {
+	unsigned const d1((dim+1)%3), d2((dim+2)%3);
+	float const p1a(p1[d1]), p1b(p1[d2]), p2a(p2[d1]), p2b(p2[d2]);
+	float const l1a(l1[d1]), l1b(l1[d2]), l2a(l2[d1]), l2b(l2[d2]);
+	float const ua(p2a - p1a), ub(p2b - p1b), va(l2a - l1a), vb(l2b - l1b), wa(l1a - p1a), wb(l1b - p1b);
+	float const denom(ua*vb - ub*va); // cross product
+	if (denom == 0.0f) return p2; // parallel
+	float const s((wa*vb - wb*va) / denom), t((wa*ub - wb*ua) / denom);
+	if (s >= 0.0f && s <= 1.0f && t >= 0.0f && t <= 1.0f) {return (p1 + s*(p2 - p1));} // segments intersect
+	return p2;
+}
+void building_room_geom_t::add_window_crack_lines(point const &hit_pos, cube_t const &window, int dim) {
+	point center(hit_pos);
+	center[dim] = window.get_center_dim(dim); // inside the glass
+	crack_cluster_t cc(window, center, dim);
+	static rand_gen_t rgen;
+	float const dmax(window.dx() + window.dy() + window.dz()); // larger than max ray length
+	float const crack_nom_hwidth(0.05*window.get_sz_dim(dim));
+	unsigned const d1((dim+1)%3), d2((dim+2)%3);
+	unsigned const num_crack_lines(4 + (rgen.rand() % 10)); // 4-9
+	cc.end_pts.reserve(num_crack_lines);
+	color_wrapper cw(colorRGBA(GLASS_COLOR, 1.0)); // opaque
+
+	for (unsigned n = 0; n < num_crack_lines; ++n) {
+		// TODO: max angle of around 120 degrees between lines
+		vector3d const rdir(rgen.signed_rand_vector_spherical_xy());
+		vector3d dir, tangent;
+		dir[d1] = rdir.x;
+		dir[d2] = rdir.y;
+		tangent[d1] = -rdir.y;
+		tangent[d2] =  rdir.x;
+		vector3d const dir2(crack_nom_hwidth*rgen.rand_uniform(0.8, 1.25)*tangent); // set linewidth
+		point p1(center), p2(center + dmax*dir);
+		bool const ret(do_line_clip(p1, p2, window.d));
+		assert(ret);
+
+		// check existing clusters and clip lines to previous cracks
+		for (crack_cluster_t const &c : crack_clusters) {
+			if (c.dim != dim || c.window != window) continue; // different window
+			for (point const &l2 : c.end_pts) {p2 = line_line_int_2d(p1, p2, c.center, l2, dim);}
+		}
+		cc.end_pts.push_back(p2);
+		// add quad verts for crack line
+		point pts[4];
+		pts[0] = pts[3] = p1;
+		pts[1] = pts[2] = p2;
+		pts[0] -= dir2; pts[1] -= dir2;
+		pts[2] += dir2; pts[3] += dir2;
+		decal_manager.crack_qbd.add_quad_pts(pts, cw, plus_z); // TODO: two faces for normal in +/- dir?
+	} // for n
+	crack_clusters.push_back(cc);
 }
 
 void remove_quads_in_bcube_from_qbd(cube_t const &c, quad_batch_draw &qbd) {
@@ -651,6 +716,12 @@ void building_decal_manager_t::draw_building_interior_decals(shader_t &s, bool p
 		}
 		disable_blend();
 		glDepthMask(GL_TRUE);
+	}
+	if (!crack_qbd.empty()) { // draw cracks; must enable depth testing so that this works with exterior walls/windows
+		glDisable(GL_CULL_FACE); // draw both sides
+		select_no_texture(); // or a blur?
+		crack_qbd.draw();
+		glEnable(GL_CULL_FACE);
 	}
 }
 
