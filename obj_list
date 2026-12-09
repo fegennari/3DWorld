@@ -143,6 +143,7 @@ building_restaurant.o
 building_datacenter.o
 building_pois.o
 building_police.o
+building_decals.o
 simplifier.o
 city_model.o
 city_building_params.o

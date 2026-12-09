@@ -18,6 +18,7 @@ void rotate_obj_cube(cube_t &c, cube_t const &bc, bool in_dim, bool dir);
 cube_t get_whiteboard_marker_ledge(room_object_t const &c);
 cube_t get_freezer_ac_unit(room_object_t const &freezer);
 vector3d get_pallet_hsize(float one_inch, bool dim);
+colorRGBA get_stain_color(rand_gen_t &rgen, bool is_food=0);
 
 
 class door_path_checker_t {
@@ -4049,18 +4050,6 @@ bool building_t::place_pizza_on_obj(rand_gen_t &rgen, cube_t const &place_on, un
 	return 1;
 }
 
-colorRGBA get_liquid_food_color(rand_gen_t &rgen) {
-	unsigned const num = 7;
-	colorRGBA const colors[num] = {WHITE, BROWN, LT_BROWN, DK_BROWN, OLIVE, colorRGBA(0.6, 0.25, 0.05), colorRGBA(0.6, 0.1, 0.05)};
-	return colors[rgen.rand() % num];
-}
-colorRGBA get_stain_color(rand_gen_t &rgen, bool is_food=0) {
-	if (is_food) return get_liquid_food_color(rgen);
-	colorRGBA color(BLACK); // color.B = 0.0
-	color.R = rgen.rand_uniform(0.0, 0.5);
-	color.G = rgen.rand_uniform(0.0, 0.5);
-	return color;
-}
 float get_plate_radius(rand_gen_t &rgen, cube_t const &place_on, float window_vspacing) {
 	return min(rgen.rand_uniform(0.05, 0.07)*window_vspacing, 0.33f*min(place_on.dx(), place_on.dy()));
 }
@@ -4500,78 +4489,6 @@ void building_t::add_boxes_to_room(rand_gen_t rgen, room_t const &room, float zv
 		if (!place_obj_along_wall(type, room, sz.z, sz, rgen, zval, room_id, tot_light_amt, place_area, objs_start,
 			0.0, 0, 4, 0, gen_box_color(rgen), 0, SHAPE_CUBE, side_clearance)) continue;
 		if (type == TYPE_BOX) {check_for_blocked_box_flags(objs, objs_start, obj_ix);} // check for nearby objects that would block the box flaps from opening
-	} // for n
-}
-
-void building_t::add_stains_to_room(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
-	assert(has_room_geom());
-	bool const backrooms(room.is_backrooms()), parking_garage(room.is_parking());
-	unsigned const max_stains((backrooms ? 20 : (parking_garage ? 5 : 2))); // 2 for regular rooms, 20 for backrooms, and 5 for parking garages
-	unsigned const num_floor_stains(rgen.rand() % (max_stains+1));
-	unsigned const num_wall_stains((backrooms || parking_garage) ? 0 : (rgen.rand() % (2*max_stains+1))); // no backrooms or parking garage wall stains - no interior walls
-	if (num_floor_stains == 0 && num_wall_stains == 0) return;
-	float const window_vspacing(get_window_vspace()), height(1.5*get_flooring_thick()), rmax(0.2*window_vspacing);
-	cube_t const place_area(get_walkable_room_bounds(room));
-	float const place_area_xymin(min(place_area.dx(), place_area.dy()));
-	if (rmax > 0.25*place_area_xymin) return; // room is too small
-	// stains on the floor
-	add_floor_stains(rgen, place_area, zval, room_id, tot_light_amt, objs_start, num_floor_stains, rmax);
-
-	// black mold stains on the ceiling if wood or tile
-	if (!room.is_ext_basement() && !has_parking_garage && (!is_house || has_basement_pipes)) {
-		float const bot_zval(zval + get_floor_ceil_gap() - height), ceil_rmax(min(0.5f*window_vspacing, 0.4f*place_area_xymin)); // larger radius
-		unsigned const num_ceil_stains(rgen.rand() % (max_stains+1));
-
-		for (unsigned n = 0; n < num_ceil_stains; ++n) {
-			float const radius(ceil_rmax*rgen.rand_uniform(0.5, 1.0));
-			point const pos(gen_xy_pos_in_area(place_area, radius, rgen, bot_zval));
-			cube_t const c(get_cube_height_radius(pos, radius, height));
-			if (is_obj_placement_blocked(c, room, 0)) continue; // for now, just make one random attempt; okay if overlaps a ceiling light or other object
-			interior->room_geom->decal_manager.add_blood_or_stain(pos, radius, BLACK, 0, 2, 0); // is_blood=0; -z
-		}
-	}
-	// stains on the walls
-	if (num_wall_stains == 0) return;
-	float const fc_gap(get_floor_ceil_gap()), wall_thickness(get_wall_thickness());
-	if (rmax > 0.3*fc_gap) return; // room is not tall enough (should not happen)
-	vect_door_stack_t const &doorways(get_doorways_for_room(room, zval));
-
-	for (unsigned n = 0; n < num_wall_stains; ++n) {
-		bool const dim(rgen.rand_bool()), dir(rgen.rand_bool());
-		if (classify_room_wall(room, zval, dim, dir, 0) == ROOM_WALL_EXT) continue; // stains don't blend against exterior walls
-		float const radius(rmax*rgen.rand_uniform(0.5, 1.0)), min_wall_spacing(1.2*radius);
-		point pos;
-		pos[ dim] = place_area.d[dim][dir] + (dir ? -1.0 : 1.0)*height;
-		pos[!dim] = rgen.rand_uniform((place_area.d[!dim][0] + min_wall_spacing), (place_area.d[!dim][1] - min_wall_spacing));
-		pos.z     = rgen.rand_uniform(zval+min_wall_spacing, zval+0.75*fc_gap-min_wall_spacing); // not too high
-		cube_t c; c.set_from_sphere(pos, radius);
-		c.d[dim][ dir] = place_area.d[dim][dir];
-		c.d[dim][!dir] = pos[dim];
-		c.expand_in_dim(dim, wall_thickness); // required to intersect doors
-		if (overlaps_other_room_obj(c, objs_start, 1))     continue; // check for things like closets; check_all=1 to include blinds
-		if (interior->is_blocked_by_stairs_or_elevator(c)) continue; // check stairs and elevators
-		if (check_if_near_missing_wall(c, room))           continue;
-		bool bad_place(0);
-
-		for (auto const &d : doorways) {
-			if (d.get_true_bcube().intersects(c)) {bad_place = 1; break;}
-		}
-		if (bad_place) continue;
-		interior->room_geom->decal_manager.add_blood_or_stain(pos, radius, get_stain_color(rgen), 0, dim, !dir); // is_blood=0
-	} // for n
-}
-void building_t::add_floor_stains(rand_gen_t &rgen, cube_t const &place_area, float zval, unsigned room_id,
-	float tot_light_amt, unsigned objs_start, unsigned num, float rmax, bool is_food)
-{
-	float const height(1.5*get_flooring_thick());
-
-	for (unsigned n = 0; n < num; ++n) {
-		float const radius(rmax*rgen.rand_uniform(0.5, 1.0));
-		point const pos(gen_xy_pos_in_area(place_area, radius, rgen, zval));
-		cube_t const c(get_cube_height_radius(pos, radius, height));
-		if (overlaps_other_room_obj(c, objs_start) || is_obj_placement_blocked(c, place_area, 0)) continue; // for now, just make one random attempt
-		colorRGBA const color(get_stain_color(rgen, is_food));
-		interior->room_geom->decal_manager.add_blood_or_stain(point(pos.x, pos.y, zval+height), radius, color, 0, 2, 1); // is_blood=0; +z
 	} // for n
 }
 
