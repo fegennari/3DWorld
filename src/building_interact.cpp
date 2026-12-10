@@ -1456,7 +1456,7 @@ void building_t::run_dynamic_obj_update(vect_room_object_t::iterator obj_it, poi
 		int const new_room_id(get_room_containing_pt(new_center));
 		if (new_room_id >= 0) {obj.room_id = new_room_id;} // is this needed?
 
-		if (velocity.mag_sq() < 8.0*MIN_VELOCITY_SQ) { // stopped
+		if (had_coll && velocity.mag_sq() < 8.0*MIN_VELOCITY_SQ) { // stopped, and just collided (not at top of bounce arc)
 			velocity.z = 0.0; // stopped
 			obj_dynamic_to_static(obj, *interior);
 		}
