@@ -1130,7 +1130,7 @@ struct building_room_geom_t {
 	void remove_obj_update_poi(unsigned obj_id);
 	void move_obj_update_poi(unsigned obj_id, vector3d const &delta);
 	bool player_pickup_object(building_t &building, point const &at_pos, vector3d const &in_dir);
-	void add_window_crack_lines(point const &hit_pos, cube_t const &window, int dim);
+	void add_window_crack_lines(point const &hit_pos, cube_t const &window, int dim, float thickness);
 	void set_factory_machine_seed(unsigned rseed1, unsigned rseed2);
 	void set_factory_machine_seed_from_obj(room_object_t const &obj) {set_factory_machine_seed(obj.item_flags, obj.obj_id);}
 	void update_draw_state_for_room_object(room_object_t const &obj, building_t &building, bool was_taken);

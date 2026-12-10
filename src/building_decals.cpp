@@ -227,7 +227,7 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 					window.z1() = window.z1() + floor_ix*floor_spacing;
 					window.z2() = window.z1() + floor_spacing;
 				}
-				interior->room_geom->add_window_crack_lines(hit_pos, window, i->dim);
+				interior->room_geom->add_window_crack_lines(hit_pos, window, i->dim, 0.33*get_trim_thickness());
 			}
 		}
 		else if (is_bullet) { // bullets are small and can hit smaller objects
@@ -275,7 +275,7 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 		else {assert(0);} // unsupported stairs type
 		tmin = tmin0; normal = n; target = c; hit_color = int_wall_color; // interior wall hit
 	} // for i
-	  // check exterior walls; must be done last; okay to add spraypaint and markers over windows but not over doors since they can be opened
+	// check exterior walls; must be done last; okay to add spraypaint and markers over windows but not over doors since they can be opened
 	cube_t const part(get_part_containing_pt(pos));
 	float tmin0(0.0), tmax0(1.0);
 	bool exterior_wall(0);
@@ -403,27 +403,30 @@ point line_line_int_2d(point const &p1, point const &p2, point const &l1, point 
 	if (s >= 0.0f && s <= 1.0f && t >= 0.0f && t <= 1.0f) {return (p1 + s*(p2 - p1));} // segments intersect
 	return p2;
 }
-void building_room_geom_t::add_window_crack_lines(point const &hit_pos, cube_t const &window, int dim) {
+void building_room_geom_t::add_window_crack_lines(point const &hit_pos, cube_t const &window, int dim, float thickness) {
 	point center(hit_pos);
 	center[dim] = window.get_center_dim(dim); // inside the glass
 	crack_cluster_t cc(window, center, dim);
 	static rand_gen_t rgen;
 	float const dmax(window.dx() + window.dy() + window.dz()); // larger than max ray length
-	float const crack_nom_hwidth(0.05*window.get_sz_dim(dim));
 	unsigned const d1((dim+1)%3), d2((dim+2)%3);
-	unsigned const num_crack_lines(4 + (rgen.rand() % 10)); // 4-9
+	unsigned const num_crack_lines(6 + (rgen.rand() % 5)); // 6-10
 	cc.end_pts.reserve(num_crack_lines);
 	color_wrapper cw(colorRGBA(GLASS_COLOR, 1.0)); // opaque
 
 	for (unsigned n = 0; n < num_crack_lines; ++n) {
-		// TODO: max angle of around 120 degrees between lines
-		vector3d const rdir(rgen.signed_rand_vector_spherical_xy());
-		vector3d dir, tangent;
+		vector3d rdir, dir, tangent;
+
+		if (n < 4) { // evenly spaced with random variation, to guarantee max angle is less than ~120 degrees
+			float const theta(0.25*TWO_PI*(n + rgen.rand_uniform(-0.33, 0.33)));
+			rdir.assign(cos(theta), sin(theta), 0.0);
+		}
+		else {rdir = rgen.signed_rand_vector_spherical_xy();} // random angle/dir
 		dir[d1] = rdir.x;
 		dir[d2] = rdir.y;
 		tangent[d1] = -rdir.y;
 		tangent[d2] =  rdir.x;
-		vector3d const dir2(crack_nom_hwidth*rgen.rand_uniform(0.8, 1.25)*tangent); // set linewidth
+		vector3d const dir2(0.5*thickness*rgen.rand_uniform(0.8, 1.25)*tangent); // set linewidth
 		point p1(center), p2(center + dmax*dir);
 		bool const ret(do_line_clip(p1, p2, window.d));
 		assert(ret);
