@@ -243,7 +243,7 @@ void building_room_geom_t::add_tc_legs(cube_t const &c, room_object_t const &obj
 }
 
 colorRGBA apply_light_color(float light_amt, colorRGBA const &c) {
-	if (enable_building_indir_lighting()) return c; // disable this when using indir lighting
+	if (enable_building_indir_lighting_no_cib()) return c; // disable this when using indir lighting; can't test for player in building because verts may not be updated when this changes
 	return c * (0.5f + 0.5f*min(sqrt(light_amt), 1.5f)); // use c.light_amt as an approximation for ambient lighting due to sun/moon
 }
 colorRGBA apply_light_color(room_object_t const &o, colorRGBA const &c) {return apply_light_color(o.light_amt, c);}
