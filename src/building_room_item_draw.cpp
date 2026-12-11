@@ -761,6 +761,7 @@ void building_room_geom_t::add_small_static_objs_to_verts(vect_room_object_t con
 		case TYPE_BOOK:      add_book     (c, 0, 1, inc_text); break; // sm, maybe text
 		case TYPE_BCASE:     add_bookcase (c, 0, 1, inc_text, tscale, 0); break; // sm, maybe text
 		case TYPE_BED:       add_bed      (c, 0, 1, tscale); break;
+		case TYPE_MATTRESS:  add_mattress (c, tscale); break;
 		case TYPE_DESK:      add_desk     (c, tscale, 0, 1); break;
 		case TYPE_DRESSER: case TYPE_NIGHTSTAND: add_dresser(c, tscale, 0, 1); break;
 		case TYPE_TCAN:      add_trashcan (c); break;

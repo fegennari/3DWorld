@@ -5407,6 +5407,21 @@ void building_room_geom_t::add_bed(room_object_t const &c, bool inc_lg, bool inc
 	}
 }
 
+void building_room_geom_t::add_mattress(room_object_t const &c, float tscale) {
+	colorRGBA const sheet_color(apply_light_color(c));
+	tid_nm_pair_t const sheet_tex(c.get_sheet_tid(), tscale, 1); // shadowed
+	if (c.taken_level > 1) {get_untextured_material(1, 0, 1).add_round_rect_to_verts(c, 0.03*c.get_width(), sheet_color, 1, 0);} // sheets taken, bare mattress; small=1
+	else {get_material(sheet_tex, 0, 1).add_cube_to_verts(c, sheet_color, tex_origin, EF_Z1);} // draw mattress with sheets, shadowed, small
+
+	if (c.taken_level == 0) { // draw pillow if not taken
+		cube_t cubes[6]; // frame, head, foot, mattress, pillow, legs_bcube
+		get_bed_cubes(c, cubes);
+		set_cube_zvals(cubes[4], c.z2(), c.z2()+0.4*c.dz()); // taller, since there's no legs or frame
+		rgeom_mat_t &pillow_mat(get_material(sheet_tex, 0, 1)); // shadowed, small=1
+		add_pillow(cubes[4], pillow_mat, sheet_color, tex_origin); // one pillow
+	}
+}
+
 void building_room_geom_t::add_trashcan(room_object_t const &c) {
 	colorRGBA const color(apply_light_color(c));
 

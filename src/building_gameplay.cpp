@@ -241,6 +241,7 @@ void setup_bldg_obj_types() {
 	bldg_obj_types[TYPE_STAIRCASE ] = bldg_obj_type_t(1, 1, 1, 0, 1, 0, 2,  0.0,  0.0,   "staircase"); // spiral
 	bldg_obj_types[TYPE_BARREL    ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 2, 80.0,  240.0, "barrel");
 	bldg_obj_types[TYPE_PUNCH_BAG ] = bldg_obj_type_t(0, 1, 0, 0, 1, 0, 0, 100.0, 100.0, "punching bag"); // dynamic, hanging, player and person will push out of the way when colliding
+	bldg_obj_types[TYPE_MATTRESS  ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 2, 50.0,  50.0,  "mattress");
 	// player_coll, ai_coll, rat_coll, pickup, attached, is_model, lg_sm, value, weight, name [capacity]
 	// 3D models
 	bldg_obj_types[TYPE_TOILET    ] = bldg_obj_type_t(1, 1, 1, 1, 1, 1, 0, 120.0, 88.0,  "toilet");
@@ -378,6 +379,10 @@ bldg_obj_type_t get_taken_obj_type(room_object_t const &obj) {
 		if (obj.taken_level > 1) {return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 1, 250.0, mattress_weight, "mattress"  );} // third item to take from bed
 		if (obj.taken_level > 0) {return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 1, 80.0,  sheets_weight,   "bed sheets");} // second item to take from bed
 		return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 20.0, pillow_weight, "pillow"); // first item to take from bed
+	}
+	if (otype == TYPE_MATTRESS && obj.taken_level < 2) { // half value
+		if (obj.taken_level == 1) {return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 40.0,  sheets_weight, "bed sheets");} // second item to take from mattress
+		return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 10.0, pillow_weight, "pillow"); // first item to take from mattress
 	}
 	if (otype == TYPE_PLANT && !(obj.flags & RO_FLAG_ADJ_BOT)) { // plant not on a table/desk
 		if (obj.taken_level > 1) {return bldg_obj_type_t(0, 0, 1, 1, 0, 0, 1, 10.0, 10.0, "plant pot");} // third item to take
@@ -1956,7 +1961,7 @@ bool object_can_have_something_on_it(room_object_t const &obj) {
 	return (type == TYPE_TABLE || type == TYPE_DESK || type == TYPE_COUNTER || type == TYPE_DRESSER || type == TYPE_NIGHTSTAND || type == TYPE_CONF_TABLE ||
 		type == TYPE_RDESK || obj.is_crate_or_box() || type == TYPE_WINE_RACK || type == TYPE_BOOK || type == TYPE_STOVE || type == TYPE_MWAVE || type == TYPE_BED ||
 		type == TYPE_SERVER || type == TYPE_PIZZA_BOX || type == TYPE_LAPTOP || type == TYPE_FOLD_SHIRT || type == TYPE_PALLET || type == TYPE_COAT_RACK ||
-		type == TYPE_TROLLEY || ((type == TYPE_FOOD_TRAY || type == TYPE_PLATE) && (obj.flags & RO_FLAG_ADJ_TOP)) /*|| type == TYPE_FCABINET*/ /*|| type == TYPE_SHELF*/);
+		type == TYPE_TROLLEY || type == TYPE_MATTRESS || ((type == TYPE_FOOD_TRAY || type == TYPE_PLATE) && (obj.flags & RO_FLAG_ADJ_TOP)) /*|| type == TYPE_FCABINET*/ /*|| type == TYPE_SHELF*/);
 }
 bool object_has_something_on_it(room_object_t const &obj, vect_room_object_t const &objs, vect_room_object_t::const_iterator objs_end) {
 	if (!object_can_have_something_on_it(obj)) return 0;
@@ -2372,6 +2377,7 @@ void building_room_geom_t::remove_object(unsigned obj_id, point const &at_pos, b
 	else if (type == TYPE_COMP_MOUSE && obj.taken_level == 0) {++obj.taken_level;} // take mouse, leave mouse pad
 	else if (type == TYPE_TPROLL     && !obj.has_extra() && !(obj.taken_level > 0 || obj.was_expanded())) {++obj.taken_level;} // take roll, leave holder; not for exp
 	else if (type == TYPE_BED) {++obj.taken_level;} // take pillow(s), then sheets, then mattress
+	else if (type == TYPE_MATTRESS   && obj.taken_level < 2) {++obj.taken_level;} // take pillow, then sheets, then mattress
 	else if (type == TYPE_PLANT      && !(obj.flags & RO_FLAG_ADJ_BOT)) { // plant not on a table/desk
 		if (obj.taken_level > 1) {obj.remove();} // take pot - gone
 		else {++obj.taken_level;} // take plant then dirt
@@ -3188,7 +3194,7 @@ bool room_object_t::can_use() const { // excludes dynamic objects
 }
 bool room_object_t::can_place_onto() const { // Note: excludes flat objects such as TYPE_RUG and TYPE_BLANKET
 	return (type == TYPE_TABLE || type == TYPE_DESK || type == TYPE_DRESSER || type == TYPE_NIGHTSTAND || type == TYPE_COUNTER || type == TYPE_KSINK ||
-		type == TYPE_BRSINK || type == TYPE_BED || is_crate_or_box() || type == TYPE_PALLET || type == TYPE_KEYBOARD || type == TYPE_BOOK ||
+		type == TYPE_BRSINK || type == TYPE_BED || is_crate_or_box() || type == TYPE_PALLET || type == TYPE_KEYBOARD || type == TYPE_BOOK || type == TYPE_MATTRESS ||
 		type == TYPE_FCABINET || type == TYPE_MWAVE || type == TYPE_POOL_TABLE || type == TYPE_CONF_TABLE || type == TYPE_CO_COUNTER || type == TYPE_VANITY); // TYPE_STAIR?
 }
 
