@@ -300,6 +300,42 @@ bool building_t::apply_paint(point const &pos_, vector3d const &dir_, colorRGBA 
 					if (d.get_bcube().contains_pt_exp(cand_p_int, radius)) {hit_ext_door = 1; break;}
 				}
 				if (!hit_ext_door) {tmin = tmax0; normal = n; target = part; hit_color = int_wall_color; exterior_wall = 1;}
+
+				if (!hit_ext_door && is_bullet && (normal.x != 0.0 || normal.y != 0.0)) { // check for windows
+					bool const dim(fabs(normal.x) < fabs(normal.y));
+					float const wall_thick(get_wall_thickness());
+					float const window_h_border(WINDOW_BORDER_MULT*get_window_h_border()), window_v_border(WINDOW_BORDER_MULT*get_window_v_border()); // (0, 1) range
+					vect_vnctcc_t const &wall_quad_verts(get_all_drawn_window_verts_as_quads());
+
+					for (unsigned i = 0; i < wall_quad_verts.size(); i += 4) { // iterate over each quad
+						if (fabs(wall_quad_verts[i].v[dim] - cand_p_int[dim]) > wall_thick) continue; // window not on this wall
+						cube_t c;
+						float tx1, tx2, tz1, tz2;
+						if (!get_wall_quad_window_area(wall_quad_verts, i, c, tx1, tx2, tz1, tz2)) continue;
+						if ((c.dy() < c.dx()) != dim) continue; // wrong dim
+						cube_t c_exp(c);
+						c_exp.expand_in_dim(dim, wall_thick); // expand to nonzero area
+						if (!c_exp.contains_cube(cand_p_int)) continue; // not inside wall
+						float const window_width(c.get_sz_dim(!dim)/(tx2 - tx1)), window_height(c.dz()/(tz2 - tz1)); // window_height should be equal to window_vspacing
+						float const border_xy(window_width*window_h_border), border_z(window_height*window_v_border);
+						cube_t window(c_exp); // copy dim <dim>
+
+						for (float z = tz1; z < tz2; z += 1.0) { // each floor
+							float const bot_edge(c.z1() + (z - tz1)*window_height);
+							set_cube_zvals(window, (bot_edge + border_z), (bot_edge + window_height - border_z)); // subtract off border to get interior/open part of window
+
+							for (float xy = tx1; xy < tx2; xy += 1.0) { // windows along each wall
+								float const low_edge(c.d[!dim][0] + (xy - tx1)*window_width);
+								window.d[!dim][0] = low_edge + border_xy; // subtract off border to get interior/open part of window
+								window.d[!dim][1] = low_edge + window_width - border_xy;
+								if (!window.contains_pt(cand_p_int)) continue;
+								interior->room_geom->add_window_crack_lines(cand_p_int, window, dim, 0.33*get_trim_thickness());
+								on_glass = 1;
+								break;
+							} // for xy
+						} // for z
+					} // for i
+				}
 			}
 		}
 	}
