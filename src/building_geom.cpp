@@ -1966,11 +1966,12 @@ bool building_t::add_door(cube_t const &c, unsigned part_ix, bool dim, bool dir,
 	assert(sz.z     >  0.0);
 	// if it's an office building with two doors already added, make this third door a back metal door
 	bool const is_back_door(doors.size() == 2 && !to_courtyard && !to_walkway && !to_roof);
+	bool const is_sec_bldg(has_sec_bldg() && part_ix == real_num_parts), is_modern_door(use_modern_door && !is_sec_bldg);
 	unsigned type(0); // TYPE_ODOOR_IN
 	if  (for_office_building) {type = (is_back_door ? (unsigned)tquad_with_ix_t::TYPE_BDOOR2 : (unsigned)tquad_with_ix_t::TYPE_BDOOR);}
 	else if (is_restroom  ()) {type = (unsigned)tquad_with_ix_t::TYPE_ODOOR;}
 	else if (is_restaurant()) {type = (unsigned)tquad_with_ix_t::TYPE_BDOOR;}
-	else if (use_modern_door) {type = (unsigned)tquad_with_ix_t::TYPE_MDOOR;} // residential/house modern door
+	else if (is_modern_door ) {type = (unsigned)tquad_with_ix_t::TYPE_MDOOR;} // residential/house modern front door
 	else                      {type = (unsigned)tquad_with_ix_t::TYPE_HDOOR;} // residential/house
 	door_rotation_t drot; // return value is unused
 	// exterior=1, open_amt=0.0, opens_out=opens_up=swap_sides=open_min_amt=0

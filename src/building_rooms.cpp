@@ -1785,7 +1785,7 @@ void building_t::add_balconies(rand_gen_t &rgen, vect_cube_t &balconies) { // an
 							// it's too late in the control flow to add real exterior doors like we have for exterior stairs in multi-family houses;
 							// the best we can do is to add a false door that's locked and can't be used by the player; this way we don't need to handle player on balcony either
 							cube_t const &door(cands[rgen.rand() % cands.size()]);
-							objs.emplace_back(door, TYPE_FALSE_DOOR, room_id, dim, dir, RO_FLAG_NOCOLL, 1.0, SHAPE_CUBE, door_color);
+							objs.emplace_back(door, TYPE_FALSE_DOOR, room_id, dim, dir, (RO_FLAG_NOCOLL | RO_FLAG_IS_HOUSE), 1.0, SHAPE_CUBE, door_color); // house door
 						}
 					}
 				}
