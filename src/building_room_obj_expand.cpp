@@ -746,7 +746,7 @@ bool add_cabinet_objects(room_object_t const &c, vect_room_object_t &objects) { 
 			if (in_hospital) {obj.set_as_bottle(rgen.rand(), BOTTLE_TYPE_MEDS, 0, ~(1 << BOTTLE_TYPE_MEDS));} // medicine only
 			else {
 				bool const allow_medicine(rgen.rand_bool()); // medicine is half as common
-				obj.set_as_bottle(rgen.rand(), (allow_medicine ? (unsigned)NUM_BOTTLE_TYPES : (unsigned)BOTTLE_TYPE_MEDS)-1, 1); // all bottle types, no_empty=1
+				obj.set_as_bottle(rgen.rand(), (allow_medicine ? (unsigned)MAX_STD_BOTTLE_TYPE : (unsigned)BOTTLE_TYPE_MEDS-1), 1); // all bottle types, no_empty=1
 			}
 			add_if_not_intersecting(obj, objects, cubes);
 		}
@@ -1885,7 +1885,7 @@ room_object_t building_room_geom_t::get_item_in_drawer(room_object_t const &c, c
 		float const length(rgen.rand_uniform(0.7, 0.9)*min(((c.type == TYPE_COUNTER) ? 2.7f : 1.8f)*drawer_dz, min(sz.x, sz.y)));
 		float const diameter(min(0.8f*sz.z, length*rgen.rand_uniform(0.26, 0.34)));
 		obj = room_object_t(drawer, TYPE_BOTTLE, c.room_id, dim, rgen.rand_bool(), 0, 1.0, SHAPE_CYLIN);
-		obj.set_as_bottle(rgen.rand(), NUM_BOTTLE_TYPES-1, 0, 0, 0, 1); // can be empty; allow_transparent=1
+		obj.set_as_bottle(rgen.rand(), MAX_STD_BOTTLE_TYPE, 0, 0, 0, 1); // can be empty; allow_transparent=1
 		obj.z1() += 0.015*diameter; // translate up slightly to avoid label clipping through the bottom
 		obj.z2()  = obj.z1() + diameter;
 		set_rand_pos_for_sz(obj, dim, length, diameter, rgen);
@@ -2292,7 +2292,7 @@ room_obj_or_custom_item_t steal_from_car(room_object_t const &car, float floor_s
 		}
 		else if (v < 0.65) { // 25% chance for bottle, cube is unused/irrelevant
 			ret.obj.type = TYPE_BOTTLE;
-			ret.obj.set_as_bottle(rgen.rand(), NUM_BOTTLE_TYPES-1, 0, (1 << BOTTLE_TYPE_POISON)); // all bottle types except for poison, no_empty=0
+			ret.obj.set_as_bottle(rgen.rand(), MAX_STD_BOTTLE_TYPE, 0, (1 << BOTTLE_TYPE_POISON)); // all bottle types except for poison, no_empty=0
 		}
 		else if (v < 0.85) { // 20% chance for book
 			float const length(rgen.rand_uniform(0.06, 0.09)*floor_spacing);

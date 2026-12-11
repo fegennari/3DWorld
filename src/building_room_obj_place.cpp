@@ -2746,7 +2746,7 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 		unsigned const num_bottles((rgen.rand() % 12) + 1); // 1-12
 		float const near_prob(0.75), near_dist(0.3*floor_spacing);
 		bool const no_alcohol((is_school() && zval >= ground_floor_z1) || is_prison()); // alcohol is only allowed in school basements and not in prisons
-		unsigned const max_bottle_type(no_alcohol ? BOTTLE_TYPE_COKE : NUM_BOTTLE_TYPES-1);
+		unsigned const max_bottle_type(no_alcohol ? BOTTLE_TYPE_COKE : MAX_STD_BOTTLE_TYPE);
 		point prev_pos;
 
 		for (unsigned n = 0; n < num_bottles; ++n) {

@@ -835,7 +835,7 @@ void building_t::maybe_place_obj_on_bench(room_object_t const &bench, rand_gen_t
 	vect_cube_t avoid; // empty/unused
 	cube_t &seat(cubes[0]);
 	if (num == 4) {seat.d[bench.dim][!bench.dir] = cubes[3].d[bench.dim][bench.dir];} // remove back from seat
-	if (rgen.rand_bool()) {place_bottle_on_obj(rgen, seat, bench.room_id, bench.light_amt, avoid, 0, (no_alcohol ? BOTTLE_TYPE_COKE    : NUM_BOTTLE_TYPES-1 ));} // bottle
+	if (rgen.rand_bool()) {place_bottle_on_obj(rgen, seat, bench.room_id, bench.light_amt, avoid, 0, (no_alcohol ? BOTTLE_TYPE_COKE    : MAX_STD_BOTTLE_TYPE));} // bottle
 	else                  {place_dcan_on_obj  (rgen, seat, bench.room_id, bench.light_amt, avoid, 0, (no_alcohol ? DRINK_CAN_TYPE_COKE : DRINK_CAN_TYPE_BEER));} // drink can
 }
 

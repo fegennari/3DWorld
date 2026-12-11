@@ -37,8 +37,10 @@ struct bottle_params_t {
 	bottle_params_t(std::string const &n, std::string const &fn, colorRGBA const &gc, colorRGBA const &ec, colorRGBA const &lc, float v, float ts, bool t) :
 		name(n), texture_fn(fn), glass_color(gc), empty_color(ec), liquid_color(lc), value(v), label_tscale(ts), transparent(t) {}
 };
-enum {BOTTLE_TYPE_WATER=0, BOTTLE_TYPE_COKE, BOTTLE_TYPE_BEER, BOTTLE_TYPE_WINE, BOTTLE_TYPE_POISON, BOTTLE_TYPE_MEDS, NUM_BOTTLE_TYPES};
+enum {BOTTLE_TYPE_WATER=0, BOTTLE_TYPE_COKE, BOTTLE_TYPE_BEER, BOTTLE_TYPE_WINE, BOTTLE_TYPE_POISON, BOTTLE_TYPE_MEDS, BOTTLE_TYPE_URINE, NUM_BOTTLE_TYPES};
+unsigned const MAX_STD_BOTTLE_TYPE = BOTTLE_TYPE_MEDS;
 // Note: we could add colorRGBA(0.8, 0.9, 1.0, 0.4) for water bottles, but transparent objects require removing interior faces such as half of the sphere
+// name, filename, glass color, empty color, liquid color, value, label tscale, transparent
 bottle_params_t const bottle_params[NUM_BOTTLE_TYPES] = {
 	bottle_params_t("bottle of water",    "interiors/arrowhead_logo.jpg", colorRGBA(0.4, 0.7, 1.0 ), colorRGBA(0.8,  0.9, 1.0 ), colorRGBA(0.0,  0.5,  1.0, 0.0), 1.0,  1.0, 1),
 	bottle_params_t("bottle of Coke",     "interiors/coke_label.jpg",     colorRGBA(0.2, 0.1, 0.05), colorRGBA(1.0,  0.9, 0.8 ), colorRGBA(0.22, 0.11, 0.06),     1.0,  1.0, 1),
@@ -46,6 +48,7 @@ bottle_params_t const bottle_params[NUM_BOTTLE_TYPES] = {
 	bottle_params_t("bottle of wine",     "interiors/wine_label.jpg",     BLACK,                     BLACK,                      colorRGBA(0.4,  0.0,  0.1 ),     10.0, 2.0, 0),
 	bottle_params_t("bottle of poison",   "yuck.png",                     BLACK,                     BLACK,                      BLACK,                           5.0,  2.0, 0),
 	bottle_params_t("bottle of medicine", "interiors/magenta_cross.png",  colorRGBA(0.5, 0.4, 0.85), LT_BLUE,                    colorRGBA(0.2,  0.0,  0.7 ),     20.0, 1.0, 0),
+	bottle_params_t("bottle of urine",    "interiors/arrowhead_logo.jpg", colorRGBA(0.4, 0.7, 1.0 ), YELLOW,                     YELLOW,                          0.0,  1.0, 1),
 };
 
 struct drink_can_params_t {
@@ -292,7 +295,7 @@ struct room_object_t : public oriented_cube_t { // size=68
 	int get_food_box_tid() const;
 	std::string const &get_food_box_name() const;
 	unsigned get_model_id() const;
-	void set_as_bottle(unsigned rand_id, unsigned max_type=NUM_BOTTLE_TYPES-1, bool no_empty=0, unsigned exclude_mask=0, bool make_empty=0, bool allow_transparent=0);
+	void set_as_bottle(unsigned rand_id, unsigned max_type=MAX_STD_BOTTLE_TYPE, bool no_empty=0, unsigned exclude_mask=0, bool make_empty=0, bool allow_transparent=0);
 	void remove() {type = TYPE_BLOCKER; flags = (RO_FLAG_NOCOLL | RO_FLAG_INVIS);} // replace it with an invisible blocker that won't collide with anything
 	colorRGBA get_color() const;
 	colorRGBA get_model_color() const;
