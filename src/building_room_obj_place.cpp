@@ -1670,13 +1670,14 @@ bool building_t::add_bed_to_room(rand_gen_t &rgen, room_t const &room, vect_cube
 	float const vspace(get_window_vspace()), wall_thick(get_wall_thickness());
 	bool const long_dim(room_bounds.dx() < room_bounds.dy()), is_store(room.is_store());
 	bool const dim((is_hotel() && room.get_sz_dim(!long_dim) > 0.8*vspace) ? !long_dim : long_dim); // bed in long room dim, unless in a large hotel room (with 2 beds)
+	bool const mattress_only(room.is_ext_basement());
 	vector3d expand, bed_sz;
 	expand[ dim] = -wall_thick; // small amount of space
 	expand[!dim] = -0.3f*vspace; // leave at least some space between the bed and the wall
 	room_bounds.expand_by_xy(expand);
 	float const room_len(room_bounds.get_sz_dim(dim)), room_width(room_bounds.get_sz_dim(!dim));
 	
-	if (force || is_store) { // no room is too large
+	if (force || is_store || mattress_only) { // no room is too large
 		if (room_len < 1.0*vspace || room_width < 0.55*vspace) return 0; // room is too small to fit a bed
 	}
 	else {
@@ -1710,7 +1711,7 @@ bool building_t::add_bed_to_room(rand_gen_t &rgen, room_t const &room, vect_cube
 	}
 	bool first_head_dir(0);
 	// place hotel room bed head by an exterior wall so that both beds can be placed there without blocking a door
-	if (is_hotel()) {first_head_dir = (room.get_center_dim(dim) < get_part_for_room(room).get_center_dim(dim));}
+	if (is_hotel() && !mattress_only) {first_head_dir = (room.get_center_dim(dim) < get_part_for_room(room).get_center_dim(dim));}
 	else {first_head_dir = rgen.rand_bool();}
 	bool const first_wall_dir(rgen.rand_bool()), have_other_bed(other_bed.type == TYPE_BED);
 	door_path_checker_t door_path_checker;
@@ -1721,7 +1722,8 @@ bool building_t::add_bed_to_room(rand_gen_t &rgen, room_t const &room, vect_cube
 	for (unsigned n = 0; n < (force ? 100U : 40U); ++n) { // make 40 attempts to place a bed (100 if forced)
 		float const sizes[6][2] = {{38, 75}, {38, 80}, {53, 75}, {60, 80}, {76, 80}, {72, 84}}; // twin, twin XL, full, queen, king, cal king
 		unsigned size_ix(0);
-		if (bed_size_ix >= 0) {size_ix = bed_size_ix;} // size was selected by the caller (to match pairs of beds in the same room)
+		if (bed_size_ix >= 0)   {size_ix = bed_size_ix;} // size was selected by the caller (to match pairs of beds in the same room)
+		else if (mattress_only) {size_ix = (rgen.rand() % 3);} // small sizes only
 		else {size_ix = ((room_width < 0.9*vspace) ? (rgen.rand() % 6) : (2 + (rgen.rand() % 4)));} // select a random size; only add twin beds to narrow rooms
 		bed_sz[ dim] = 0.01f*vspace*(sizes[size_ix][1] + 8.0f); // length (mattress + headboard + footboard)
 		bed_sz[!dim] = 0.01f*vspace*(sizes[size_ix][0] + 4.0f); // width  (mattress + small gaps)
@@ -1754,7 +1756,14 @@ bool building_t::add_bed_to_room(rand_gen_t &rgen, room_t const &room, vect_cube
 		if (n < 10 && door_path_checker.check_door_path_blocked(c, room, room_id, zval, *this)) continue;
 		bool const dir((room_bounds.d[dim][1] - c.d[dim][1]) < (c.d[dim][0] - room_bounds.d[dim][0])); // head of the bed is closer to the wall; opposite first_head_dir
 		unsigned const bed_ix(objs.size());
-		objs.emplace_back(c, TYPE_BED, room_id, dim, dir, (is_house ? RO_FLAG_IS_HOUSE : 0), tot_light_amt);
+
+		if (mattress_only) {
+			c.z2() = c.z1() + 0.2*c.dz(); // shrink to lower height
+			objs.emplace_back(c, TYPE_MATTRESS, room_id, dim, dir, 0, tot_light_amt);
+		}
+		else { // regular bed
+			objs.emplace_back(c, TYPE_BED, room_id, dim, dir, (is_house ? RO_FLAG_IS_HOUSE : 0), tot_light_amt);
+		}
 		set_obj_id(objs);
 		room_object_t &bed(objs.back());
 		// use white color if a texture is assigned that's not close to white
@@ -1762,7 +1771,7 @@ bool building_t::add_bed_to_room(rand_gen_t &rgen, room_t const &room, vect_cube
 		bed.color = get_bed_sheet_color(sheet_tid, rgen);
 		unsigned num_beds(1);
 
-		if (is_house && against_wall && size_ix <= 2 && rgen.rand_float() < 0.4) { // maybe add a bunk bed if against a wall and <= twin XL size
+		if (is_house && !mattress_only && against_wall && size_ix <= 2 && rgen.rand_float() < 0.4) { // maybe add a bunk bed if against a wall and <= twin XL size
 			room_object_t bed2(bed);
 			bed2.translate_dim(2, c.dz());
 
@@ -1787,7 +1796,8 @@ bool building_t::add_bed_to_room(rand_gen_t &rgen, room_t const &room, vect_cube
 			room_object_t const &bed(objs[bed_ix + bix]);
 			cube_t cubes[6]; // frame, head, foot, mattress, pillow, legs_bcube
 			get_bed_cubes(bed, cubes);
-			cube_t const &mattress(cubes[3]), &pillow(cubes[4]);
+			cube_t &mattress(cubes[3]), &pillow(cubes[4]);
+			if (mattress_only) {mattress = bed;} // mattress is full cube, but pillow is correct (for X/Y)
 			float const rand_val(rgen.rand_float());
 
 			if (rand_val < 0.4) { // add a blanket on the bed 40% of the time
@@ -2532,6 +2542,21 @@ void building_t::add_art_room_objs(rand_gen_t rgen, room_t const &room, float zv
 	for (unsigned n = 0; n < num; ++n) {place_model_along_wall(OBJ_MODEL_EASEL, TYPE_EASEL, room, 0.8, rgen, zval, room_id, tot_light_amt, place_area, objs_start, 2.0);}
 }
 
+void building_t::add_homeless_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
+	// add mattress
+	int bed_size_ix(0); // unused
+	add_bed_to_room(rgen, room, vect_cube_t(), zval, room_id, tot_light_amt, 0, 1, bed_size_ix, room_object_t()); // floor=0, force=1, no other bed
+	cube_t const place_area(get_room_bounds_inside_trim(room));
+	// add shirts and pants
+	unsigned const num_shirt_pants(5 + (rgen.rand() % 4)); // 5-8
+
+	for (unsigned n = 0; n < num_shirt_pants; ++n) {
+		place_shirt_pants_on_floor(rgen, room, zval, room_id, tot_light_amt, place_area, objs_start, (rgen.rand_bool() ? TYPE_PANTS : TYPE_TEESHIRT));
+	}
+	add_boxes_to_room(rgen, room, zval, room_id, tot_light_amt, objs_start, 10); // max_num=10
+	add_floor_clutter_and_trash(rgen, room, place_area, zval, room_id, tot_light_amt, objs_start, 1, 1, 1, 1, 1, 1); // add all trash objects; for_homeless=1
+}
+
 bool building_t::add_interrogation_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	// find the direction to the main (first) door
 	bool dim(0), dir(0);
@@ -2734,8 +2759,8 @@ void building_t::add_basement_clutter_objs(rand_gen_t rgen, room_t const &room, 
 	cube_t const place_area(get_room_bounds_inside_trim(room));
 	add_floor_clutter_and_trash(rgen, room, place_area, zval, room_id, tot_light_amt, objs_start, add_bottles, add_trash, add_papers, add_glass, add_cigarettes);
 }
-void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &room, cube_t place_area, float zval, unsigned room_id,
-	float tot_light_amt, unsigned objs_start, bool add_bottles, bool add_trash, bool add_papers, bool add_glass, bool add_cigarettes)
+void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &room, cube_t place_area, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start,
+	bool add_bottles, bool add_trash, bool add_papers, bool add_glass, bool add_cigarettes, bool for_homeless)
 {
 	vect_room_object_t &objs(interior->room_geom->objs);
 	float const floor_spacing(get_window_vspace()), min_place_sz(min(place_area.dx(), place_area.dy()));
@@ -2743,10 +2768,10 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 	vect_cube_t avoid;
 
 	if (add_bottles) { // add bottles and cans on the floor
-		unsigned const num_bottles((rgen.rand() % 12) + 1); // 1-12
+		unsigned const num_bottles((rgen.rand() % 12) + (for_homeless ? 7 : 1)); // 1-12; 8-19 for homeless
 		float const near_prob(0.75), near_dist(0.3*floor_spacing);
 		bool const no_alcohol((is_school() && zval >= ground_floor_z1) || is_prison()); // alcohol is only allowed in school basements and not in prisons
-		unsigned const max_bottle_type(no_alcohol ? BOTTLE_TYPE_COKE : MAX_STD_BOTTLE_TYPE);
+		unsigned const max_bottle_type(for_homeless ? BOTTLE_TYPE_URINE : (no_alcohol ? BOTTLE_TYPE_COKE : MAX_STD_BOTTLE_TYPE));
 		point prev_pos;
 
 		for (unsigned n = 0; n < num_bottles; ++n) {
@@ -2803,7 +2828,7 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 		} // for n
 	}
 	if (add_trash) { // add trash (paper balls) on the floor
-		unsigned const num_trash((rgen.rand() % 6) + 1); // 1-6
+		unsigned const num_trash((rgen.rand() % 6) + (for_homeless ? 5 : 1)); // 1-6; 5-10 for homeless
 		float const near_prob(0.6), near_dist(0.3*floor_spacing);
 		point prev_pos;
 
@@ -2847,7 +2872,7 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 		}
 	}
 	if (add_cigarettes) {
-		unsigned const num_cig((rgen.rand() % 4) + 2); // 2-5
+		unsigned const num_cig((rgen.rand() % 4) + (for_homeless ? 8 : 2)); // 2-5; 8-11 for homeless
 		float const near_prob(0.7), near_dist(0.2*floor_spacing);
 		float const scale(1.5*get_one_inch()), radius(0.16*scale), min_len(1.0*scale), max_len(2.0*scale); // 3.3 inches total length; scale up by 1.5x to make them easier to see
 		point prev_pos;

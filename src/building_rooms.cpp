@@ -817,7 +817,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				(rgen.rand_float() < 0.33f*(added_living + (added_kitchen_mask&1) + 1))); // bed/bath
 			room_type const cur_rtype(r->get_room_type(f));
 			bool const has_false_door(is_ext_basement && (!use_jail_cells || rgen.rand_bool()) && add_false_door_to_extb_room_if_needed(*r, room_center.z, room_id));
-			bool has_fireplace(0);
+			bool has_fireplace(0), no_pictures(0);
 			
 			if (has_chimney == 2 && !is_basement && is_entry_floor && !added_fireplace) { // handle fireplaces on the first floor
 				has_fireplace = added_fireplace = maybe_add_fireplace_to_room(rgen, *r, blockers, room_center.z, room_id, tot_light_amt);
@@ -1070,6 +1070,11 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 					r->assign_to(RTYPE_INTERR, f);
 					added_obj = no_whiteboard = is_inter = 1;
 				}
+			}
+			if (!added_obj && is_ext_basement && rgen.rand_float() < 0.25) { // homeless person room in extended basement
+				add_homeless_room_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
+				r->assign_to(RTYPE_HOMELESS, f);
+				added_obj = no_whiteboard = no_pictures = 1;
 			}
 			if (!added_obj && is_ext_basement && (use_jail_cells || rgen.rand_bool())) { // jail room 50% of the time, 100% for prisons and police stations
 				if (add_basement_jail_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start, is_lit, color, light_ix_assign)) {
@@ -1387,7 +1392,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				else          {add_wall_vent_to_room(rgen, *r, floor_zval, room_id, objs_start, is_utility);} // office building vents
 			}
 			// pictures and whiteboards must not be placed behind anything, excluding trashcans; so we add them here
-			bool const can_hang((is_house || !(is_bathroom || is_kitchen || no_whiteboard)) && !is_storage && !is_utility && !is_machine && !is_inter && !is_jail);
+			bool const can_hang((is_house || !(is_bathroom || is_kitchen || no_whiteboard)) && !is_storage && !is_utility && !is_machine && !is_inter && !is_jail && !no_pictures);
 			bool const was_hung(can_hang && hang_pictures_whiteboard_chalkboard_in_room(rgen, *r, room_center.z,
 				room_id, tot_light_amt, objs_start, f, is_basement, pref_hang_orient));
 
