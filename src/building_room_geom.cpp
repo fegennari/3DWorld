@@ -2105,8 +2105,11 @@ vect_cube_t const &get_cabinet_interior_cubes(room_object_t const &c, float wall
 	set_cube_zvals(cubes.back(), outside.z1(), inside.z1()); // bottom
 	cubes.push_back(inside);
 	set_cube_zvals(cubes.back(), inside.z2(), outside.z2()); // top
-	cubes.push_back(inside);
-	set_wall_width(cubes.back(), (inside.z1() + shelf_height*inside.dz()), 0.5*wall_thickness, 2); // middle shelf
+
+	if (c.type == TYPE_MED_CAB || c.type == TYPE_LOCKER) { // add middle shelf
+		cubes.push_back(inside);
+		set_wall_width(cubes.back(), (inside.z1() + shelf_height*inside.dz()), 0.5*wall_thickness, 2);
+	}
 	return cubes;
 }
 void building_room_geom_t::add_cabinet_with_open_door(room_object_t const &c, cube_t const &door, colorRGBA const &color,

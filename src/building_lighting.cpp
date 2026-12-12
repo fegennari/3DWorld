@@ -620,6 +620,20 @@ void building_t::gather_interior_cubes(vect_colored_cube_t &cc, cube_t const &ex
 			vect_cube_t const &cubes(get_cabinet_interior_cubes(*c, wall_thickness, 0.02*c->dz(), 1.5*wall_thickness, LOCKER_BOT_SHELF_HEIGHT));
 			add_colored_cubes(cubes, color, ext_bcube, cc);
 		}
+		else if (type == TYPE_COUNTER || type == TYPE_CABINET || type == TYPE_KSINK || type == TYPE_VANITY) {
+			float const wall_thickness(0.02*c->get_depth());
+			vect_cube_t cubes(get_cabinet_interior_cubes(*c, wall_thickness, wall_thickness, wall_thickness, 0.0)); // deep copy
+
+			if (type == TYPE_KSINK || type == TYPE_VANITY) {
+				cube_t const sink(get_sink_cube(*c));
+				cube_t top(*c);
+				top.z1() = sink.z1();
+				subtract_cube_from_cube(top, sink, temp, 1); // clear_out=1
+				add_colored_cubes(temp, color, ext_bcube, cc); // add 4 sides around the sink
+				subtract_cube_from_cubes(sink, cubes); // subtract sink from top cube
+			}
+			add_colored_cubes(cubes, color, ext_bcube, cc);
+		}
 		else if (type == TYPE_VENT_HOOD) {
 			cube_t cubes[5]; // {top, front, back, left side, right side}
 			get_vent_hood_cubes(*c, cubes);
@@ -723,14 +737,6 @@ void building_t::gather_interior_cubes(vect_colored_cube_t &cc, cube_t const &ex
 				bc.d[dim][dir] -= (dir ? 1.0 : -1.0)*(is_restroom() ? 0.8 : 0.4)*c->get_sz_dim(dim); // shift front in; more for restrooms, since they're small
 				bc.z1() += 0.1*bc.dz(); // shift bottom up
 				bc.z2() -= 0.2*bc.dz(); // shift top down
-			}
-			else if (type == TYPE_KSINK || type == TYPE_VANITY) {
-				cube_t const sink(get_sink_cube(*c));
-				cube_t top(*c);
-				top.z1() = sink.z1();
-				subtract_cube_from_cube(top, sink, temp, 1); // clear_out=1
-				add_colored_cubes(temp, color, ext_bcube, cc); // add 4 sides around the sink
-				bc.z2() = sink.z1(); // remainder will be the bottom half
 			}
 			//else if (type == TYPE_BOX       ) {bc.z2() -= 0.50*c->dz();} // reduce height in case they're opened?
 			else if (type == TYPE_STOVE     ) {bc.z2() -= 0.22*c->dz();}
