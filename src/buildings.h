@@ -37,6 +37,7 @@ struct bottle_params_t {
 	bottle_params_t(std::string const &n, std::string const &fn, colorRGBA const &gc, colorRGBA const &ec, colorRGBA const &lc, float v, float ts, bool t) :
 		name(n), texture_fn(fn), glass_color(gc), empty_color(ec), liquid_color(lc), value(v), label_tscale(ts), transparent(t) {}
 };
+colorRGBA const urine_color(1.0, 0.7, 0.0, 0.67);
 enum {BOTTLE_TYPE_WATER=0, BOTTLE_TYPE_COKE, BOTTLE_TYPE_BEER, BOTTLE_TYPE_WINE, BOTTLE_TYPE_POISON, BOTTLE_TYPE_MEDS, BOTTLE_TYPE_URINE, NUM_BOTTLE_TYPES};
 auto const MAX_STD_BOTTLE_TYPE = BOTTLE_TYPE_MEDS;
 // Note: we could add colorRGBA(0.8, 0.9, 1.0, 0.4) for water bottles, but transparent objects require removing interior faces such as half of the sphere
@@ -48,7 +49,7 @@ bottle_params_t const bottle_params[NUM_BOTTLE_TYPES] = {
 	bottle_params_t("bottle of wine",     "interiors/wine_label.jpg",     BLACK,                     BLACK,                      colorRGBA(0.4,  0.0,  0.1 ),     10.0, 2.0, 0),
 	bottle_params_t("bottle of poison",   "yuck.png",                     BLACK,                     BLACK,                      BLACK,                           5.0,  2.0, 0),
 	bottle_params_t("bottle of medicine", "interiors/magenta_cross.png",  colorRGBA(0.5, 0.4, 0.85), LT_BLUE,                    colorRGBA(0.2,  0.0,  0.7 ),     20.0, 1.0, 0),
-	bottle_params_t("bottle of urine",    "interiors/arrowhead_logo.jpg", colorRGBA(0.4, 0.7, 1.0 ), YELLOW,                     YELLOW,                          0.0,  1.0, 1),
+	bottle_params_t("bottle of urine",    "",                             urine_color,               colorRGBA(0.8,  0.9, 1.0 ), urine_color,                     0.0,  1.0, 1),
 };
 
 struct drink_can_params_t {

@@ -2768,22 +2768,23 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 	vect_cube_t avoid;
 
 	if (add_bottles) { // add bottles and cans on the floor
-		unsigned const num_bottles((rgen.rand() % 12) + (for_homeless ? 7 : 1)); // 1-12; 8-19 for homeless
+		unsigned const num_bottles((rgen.rand() % 12) + (for_homeless ? 8 : 1)); // 1-12; 8-20 for homeless
 		float const near_prob(0.75), near_dist(0.3*floor_spacing);
 		bool const no_alcohol((is_school() && zval >= ground_floor_z1) || is_prison()); // alcohol is only allowed in school basements and not in prisons
-		unsigned const max_bottle_type(for_homeless ? BOTTLE_TYPE_URINE : (no_alcohol ? BOTTLE_TYPE_COKE : MAX_STD_BOTTLE_TYPE));
+		unsigned const max_bottle_type(no_alcohol ? BOTTLE_TYPE_COKE : MAX_STD_BOTTLE_TYPE);
 		point prev_pos;
 
 		for (unsigned n = 0; n < num_bottles; ++n) {
 			float const radius(floor_spacing*rgen.rand_uniform(0.012, 0.018));
 			if (min_place_sz < 6.0*radius) return; // room is too small to place this bottle; shouldn't get here
 			bool const is_can(rgen.rand_float() < 0.33); // 33% cans, 67% bottles
+			bool const is_urine(for_homeless && !is_can && rgen.rand_float() < 0.33);
 			float const height(is_can ? 3.77*radius : floor_spacing*rgen.rand_uniform(0.075, 0.12)), stain_height(1.5*get_flooring_thick());
 			cube_t place_area_bottle(place_area);
 			place_area_bottle.z1() += 0.03*radius; // translate up slightly to avoid label clipping through the bottom
 			cube_t bottle(place_cylin_object_maybe_near(rgen, place_area_bottle, prev_pos, radius, height, max(2.0f*radius, height), near_prob, 2.0*height, near_dist));
 			cube_t bc(bottle);
-			bool const fallen_over(rgen.rand_float() < 0.75); // make the bottle fallen over 75% of the time
+			bool const fallen_over(!is_urine && rgen.rand_float() < 0.75); // make the bottle fallen over 75% of the time
 			unsigned flags(RO_FLAG_NOCOLL | RO_FLAG_ON_FLOOR);
 			bool dim(0), dir(0);
 
@@ -2798,9 +2799,10 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 				if (!place_area_bottle.contains_cube_xy(bc)) continue;
 				flags |= RO_FLAG_RAND_ROT; // rotate into a random orientation
 			}
+			if (is_urine) {flags |= RO_FLAG_NO_CONS;} // not consumable
 			if (is_obj_placement_blocked(bc, room, 1) || overlaps_other_room_obj(bc, objs_start) || has_bcube_int(bc, avoid)) continue; // bad placement
 			avoid.push_back(bc);
-			bool const add_stain(fallen_over && rgen.rand_bool());
+			bool const add_stain((fallen_over || is_urine) && rgen.rand_bool());
 			colorRGBA stain_color(ALPHA0); // maybe add a stain the same color as the liquid in the bottle
 
 			if (is_can) { // can
@@ -2813,7 +2815,8 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 			}
 			else { // bottle
 				room_object_t obj(bottle, TYPE_BOTTLE, room_id, dim, dir, flags, tot_light_amt, SHAPE_CYLIN);
-				obj.set_as_bottle(rgen.rand(), max_bottle_type, 0, 0, 1, 1); // make_empty=1, allow_transparent=1
+				if (is_urine) {obj.set_as_bottle(BOTTLE_TYPE_URINE, BOTTLE_TYPE_URINE, 1, 0, 0, 1);} // no_empty=1
+				else {obj.set_as_bottle(rgen.rand(), max_bottle_type, 0, 0, 1, 1);} // make_empty=1, allow_transparent=1
 				if (add_stain) {stain_color = bottle_params[obj.get_bottle_type()].liquid_color;}
 				objs.emplace_back(obj);
 			}
