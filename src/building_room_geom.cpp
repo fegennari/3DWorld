@@ -8223,7 +8223,7 @@ void building_room_geom_t::add_food_tray(room_object_t const &c) {
 
 class rand_vec3_gen_t {
 	static unsigned const TABLE_SIZE=1024;
-	vert_norm_comp entries[TABLE_SIZE];
+	vert_norm entries[TABLE_SIZE];
 	bool created=0;
 
 	void create_table() {
@@ -8231,16 +8231,16 @@ class rand_vec3_gen_t {
 
 		for (unsigned i = 0; i < TABLE_SIZE; ++i) {
 			entries[i].v = rgen.signed_rand_vector_spherical();
-			entries[i].set_norm(entries[i].v.get_norm());
+			entries[i].n = entries[i].v.get_norm();
 		}
 		created = 1;
 	}
 public:
 	void apply_to_vert(vert_norm_comp &vn, float scale, rand_gen_t &rgen) {
 		if (!created) {create_table();}
-		vert_norm_comp const &e(entries[rgen.rand() % TABLE_SIZE]);
+		vert_norm const &e(entries[rgen.rand() % TABLE_SIZE]);
 		vn.v += scale*e.v;
-		vn.set_norm(e.n);
+		vn.set_norm((1.0 - scale)*vn.get_norm() + scale*e.n);
 	}
 };
 rand_vec3_gen_t rand_vec3_gen;
