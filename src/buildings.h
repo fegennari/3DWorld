@@ -38,7 +38,7 @@ struct bottle_params_t {
 		name(n), texture_fn(fn), glass_color(gc), empty_color(ec), liquid_color(lc), value(v), label_tscale(ts), transparent(t) {}
 };
 enum {BOTTLE_TYPE_WATER=0, BOTTLE_TYPE_COKE, BOTTLE_TYPE_BEER, BOTTLE_TYPE_WINE, BOTTLE_TYPE_POISON, BOTTLE_TYPE_MEDS, BOTTLE_TYPE_URINE, NUM_BOTTLE_TYPES};
-unsigned const MAX_STD_BOTTLE_TYPE = BOTTLE_TYPE_MEDS;
+auto const MAX_STD_BOTTLE_TYPE = BOTTLE_TYPE_MEDS;
 // Note: we could add colorRGBA(0.8, 0.9, 1.0, 0.4) for water bottles, but transparent objects require removing interior faces such as half of the sphere
 // name, filename, glass color, empty color, liquid color, value, label tscale, transparent
 bottle_params_t const bottle_params[NUM_BOTTLE_TYPES] = {

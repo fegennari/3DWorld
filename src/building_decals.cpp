@@ -469,7 +469,7 @@ void building_room_geom_t::add_window_crack_lines(point const &hit_pos, cube_t c
 
 		// check existing clusters and clip lines to previous cracks
 		for (crack_cluster_t const &c : crack_clusters) {
-			if (c.dim != dim || c.window != window) continue; // different window
+			if ((int)c.dim != dim || c.window != window) continue; // different window
 			for (point const &l2 : c.end_pts) {p2 = line_line_int_2d(p1, p2, c.center, l2, dim);}
 		}
 		cc.end_pts.push_back(p2);
