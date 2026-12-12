@@ -645,7 +645,8 @@ void building_room_geom_t::create_static_vbos(building_t const &building) {
 		case TYPE_WINE_RACK: add_wine_rack(*i, 1, 0, tscale); break;
 		case TYPE_DESK:    add_desk    (*i, tscale, 1, 0); break;
 		case TYPE_RDESK:   add_reception_desk(*i, tscale); break;
-		case TYPE_BED:     add_bed     (*i, 1, 0, tscale); break;
+		case TYPE_BED:     add_bed     (*i, 1, 0, tscale); break; // inc_lg=1, inc_sm=0
+		case TYPE_MATTRESS:add_mattress(*i, 1, 0, tscale); break; // inc_lg=1, inc_sm=0
 		case TYPE_WINDOW:  add_window  (*i, tscale); break;
 		case TYPE_TUB:     add_tub_outer (*i); break;
 		case TYPE_SINK:    add_sink_water(*i); break;
@@ -760,9 +761,9 @@ void building_room_geom_t::add_small_static_objs_to_verts(vect_room_object_t con
 		case TYPE_STAIR:     add_stair    (c, tscale, tex_origin, 1); break; // is_small_pass=1
 		case TYPE_BOOK:      add_book     (c, 0, 1, inc_text); break; // sm, maybe text
 		case TYPE_BCASE:     add_bookcase (c, 0, 1, inc_text, tscale, 0); break; // sm, maybe text
-		case TYPE_BED:       add_bed      (c, 0, 1, tscale); break;
-		case TYPE_MATTRESS:  add_mattress (c, tscale); break;
-		case TYPE_DESK:      add_desk     (c, tscale, 0, 1); break;
+		case TYPE_BED:       add_bed      (c, 0, 1, tscale); break; // inc_lg=0, inc_sm=1
+		case TYPE_MATTRESS:  add_mattress (c, 0, 1, tscale); break; // inc_lg=0, inc_sm=1
+		case TYPE_DESK:      add_desk     (c, tscale, 0, 1); break; // inc_lg=0, inc_sm=1
 		case TYPE_DRESSER: case TYPE_NIGHTSTAND: add_dresser(c, tscale, 0, 1); break;
 		case TYPE_TCAN:      add_trashcan (c); break;
 		case TYPE_BUCKET:    add_bucket   (c, 1, 0); break; // draw_metal=1, draw_liquid=0

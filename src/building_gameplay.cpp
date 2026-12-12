@@ -241,7 +241,7 @@ void setup_bldg_obj_types() {
 	bldg_obj_types[TYPE_STAIRCASE ] = bldg_obj_type_t(1, 1, 1, 0, 1, 0, 2,  0.0,  0.0,   "staircase"); // spiral
 	bldg_obj_types[TYPE_BARREL    ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 2, 80.0,  240.0, "barrel");
 	bldg_obj_types[TYPE_PUNCH_BAG ] = bldg_obj_type_t(0, 1, 0, 0, 1, 0, 0, 100.0, 100.0, "punching bag"); // dynamic, hanging, player and person will push out of the way when colliding
-	bldg_obj_types[TYPE_MATTRESS  ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 2, 50.0,  50.0,  "mattress");
+	bldg_obj_types[TYPE_MATTRESS  ] = bldg_obj_type_t(1, 1, 1, 1, 0, 0, 3, 50.0,  50.0,  "mattress"); // with sheets and pillow
 	// player_coll, ai_coll, rat_coll, pickup, attached, is_model, lg_sm, value, weight, name [capacity]
 	// 3D models
 	bldg_obj_types[TYPE_TOILET    ] = bldg_obj_type_t(1, 1, 1, 1, 1, 1, 0, 120.0, 88.0,  "toilet");
@@ -381,7 +381,7 @@ bldg_obj_type_t get_taken_obj_type(room_object_t const &obj) {
 		return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 20.0, pillow_weight, "pillow"); // first item to take from bed
 	}
 	if (otype == TYPE_MATTRESS && obj.taken_level < 2) { // half value
-		if (obj.taken_level == 1) {return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 40.0,  sheets_weight, "bed sheets");} // second item to take from mattress
+		if (obj.taken_level == 1) {return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 1, 40.0, sheets_weight, "bed sheets");} // second item to take from mattress
 		return bldg_obj_type_t(0, 0, 0, 1, 0, 0, 2, 10.0, pillow_weight, "pillow"); // first item to take from mattress
 	}
 	if (otype == TYPE_PLANT && !(obj.flags & RO_FLAG_ADJ_BOT)) { // plant not on a table/desk
