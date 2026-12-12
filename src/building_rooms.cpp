@@ -1072,9 +1072,10 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				}
 			}
 			if (!added_obj && is_ext_basement && rgen.rand_float() < 0.25) { // homeless person room in extended basement
-				add_homeless_room_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
-				r->assign_to(RTYPE_HOMELESS, f);
-				added_obj = no_whiteboard = no_pictures = 1;
+				if (add_homeless_room_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start)) {
+					r->assign_to(RTYPE_HOMELESS, f);
+					added_obj = no_whiteboard = no_pictures = 1;
+				}
 			}
 			if (!added_obj && is_ext_basement && (use_jail_cells || rgen.rand_bool())) { // jail room 50% of the time, 100% for prisons and police stations
 				if (add_basement_jail_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start, is_lit, color, light_ix_assign)) {

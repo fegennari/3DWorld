@@ -2542,10 +2542,10 @@ void building_t::add_art_room_objs(rand_gen_t rgen, room_t const &room, float zv
 	for (unsigned n = 0; n < num; ++n) {place_model_along_wall(OBJ_MODEL_EASEL, TYPE_EASEL, room, 0.8, rgen, zval, room_id, tot_light_amt, place_area, objs_start, 2.0);}
 }
 
-void building_t::add_homeless_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
+bool building_t::add_homeless_room_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	// add mattress
 	int bed_size_ix(0); // unused
-	add_bed_to_room(rgen, room, vect_cube_t(), zval, room_id, tot_light_amt, 0, 1, bed_size_ix, room_object_t()); // floor=0, force=1, no other bed
+	if (!add_bed_to_room(rgen, room, vect_cube_t(), zval, room_id, tot_light_amt, 0, 1, bed_size_ix, room_object_t())) return 0; // floor=0, force=1, no other bed
 	cube_t const place_area(get_room_bounds_inside_trim(room));
 	// add shirts and pants
 	unsigned const num_shirt_pants(5 + (rgen.rand() % 4)); // 5-8
@@ -2555,6 +2555,7 @@ void building_t::add_homeless_room_objs(rand_gen_t rgen, room_t const &room, flo
 	}
 	add_boxes_to_room(rgen, room, zval, room_id, tot_light_amt, objs_start, 10); // max_num=10
 	add_floor_clutter_and_trash(rgen, room, place_area, zval, room_id, tot_light_amt, objs_start, 1, 1, 1, 1, 1, 1); // add all trash objects; for_homeless=1
+	return 1;
 }
 
 bool building_t::add_interrogation_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
