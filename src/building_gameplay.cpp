@@ -856,8 +856,8 @@ public:
 		while (!carried.empty()) {
 			room_object_t const &obj(carried.back());
 
-			if (obj.has_dstate() || obj.type == TYPE_BOOK || obj.type == TYPE_RAT || obj.type == TYPE_SPIDER || (obj.type == TYPE_FIRE_EXT && obj.is_broken())) { // drop items
-				building.maybe_use_last_pickup_room_object(camera_bs, 1, 1); // no_time_check=1, random_dir=1; may not be usable
+			if (obj.has_dstate() || obj.type == TYPE_BOOK || obj.type == TYPE_RAT || obj.type == TYPE_SPIDER || (obj.type == TYPE_FIRE_EXT && obj.is_broken()) || obj.type == TYPE_ALARM_CLK) {
+				building.maybe_use_last_pickup_room_object(camera_bs, 1, 1); // drop items; no_time_check=1, random_dir=1; may not be usable
 			}
 			carried.pop_back();
 		} // end while
@@ -2888,13 +2888,8 @@ bool building_t::maybe_use_last_pickup_room_object(point const &player_pos, bool
 		}
 		else if (obj.type == TYPE_FIRE_EXT) {
 			if (obj.is_broken()) { // empty, drop it
-				float const radius(obj.get_radius());
-				point dest(player_pos + (1.2f*(player_radius + radius))*dir);
-				if (!get_zval_for_obj_placement(dest, radius, dest.z, 0)) return 0; // can't drop, so keep it in the inventory
-				bool const place_dim(fabs(dir.y) < fabs(dir.x)), place_dir(dir[!place_dim] > 0);
-				if (!drop_room_object(obj, dest, player_pos, !place_dim, place_dir)) return 0;
-				drop_inventory_item(*this, obj, player_pos);
-				return 1;
+				bool const place_dim(fabs(dir.y) < fabs(dir.x)), place_dir(dir[!place_dim] > 0); // facing away from player
+				return drop_player_inventory_item(obj, player_pos, dir, obj.get_radius(), place_dim, place_dir);
 			}
 			if (player_in_water == 2) return 0; // can't spray when fully underwater
 			static double next_sound_time(0.0);
@@ -2932,11 +2927,12 @@ bool building_t::maybe_use_last_pickup_room_object(point const &player_pos, bool
 		}
 		else if (obj.type == TYPE_BOX) { // can only drop it
 			float const radius(0.5*max(obj.dx(), obj.dy())); // conservative
-			point dest(player_pos + (1.2f*(player_radius + radius))*dir);
-			if (!get_zval_for_obj_placement(dest, radius, dest.z, 0))       return 0; // can't drop, so keep it in the inventory
-			if (!drop_room_object(obj, dest, player_pos, obj.dim, obj.dir)) return 0;
-			drop_inventory_item(*this, obj, player_pos);
-			return 1;
+			return drop_player_inventory_item(obj, player_pos, dir, radius, obj.dim, obj.dir);
+		}
+		else if (obj.type == TYPE_ALARM_CLK) { // drop it
+			float const radius(0.5*max(obj.dx(), obj.dy())); // conservative
+			bool const place_dim(fabs(dir.y) < fabs(dir.x)), place_dir(dir[!place_dim] < 0); // facing toward player
+			return drop_player_inventory_item(obj, player_pos, dir, radius, place_dim, place_dir);
 		}
 		else if (obj.type == TYPE_CANDLE    ) {delay_use = 1;} // nothing else to do at the moment
 		else if (obj.type == TYPE_FLASHLIGHT) {delay_use = 1;} // handled by flashlight key as well; only use flashlight when selected in inventory?
@@ -2944,6 +2940,14 @@ bool building_t::maybe_use_last_pickup_room_object(point const &player_pos, bool
 	} // end can_use()
 	else {assert(0);}
 	last_use_time = tfticks;
+	return 1;
+}
+
+bool building_t::drop_player_inventory_item(room_object_t &obj, point const &player_pos, vector3d const &dir, float radius, bool place_dim, bool place_dir) {
+	point dest(player_pos + (1.2f*(get_scaled_player_radius() + radius))*dir);
+	if (!get_zval_for_obj_placement(dest, radius, dest.z, 0)) return 0; // can't drop, so keep it in the inventory
+	if (!drop_room_object(obj, dest, player_pos, !place_dim, place_dir)) return 0;
+	drop_inventory_item(*this, obj, player_pos);
 	return 1;
 }
 
@@ -3191,7 +3195,8 @@ bool room_object_t::can_use() const { // excludes dynamic objects
 	if (type == TYPE_TPROLL) {return (taken_level == 0);} // can only use the TP roll, not the holder
 	if (type == TYPE_BOX && !is_open() && !was_expanded()) return 1; // unopened box; not from a shelf
 	return (type == TYPE_SPRAYCAN || type == TYPE_MARKER || type == TYPE_BOOK || type == TYPE_PHONE || type == TYPE_TAPE || type == TYPE_RAT || type == TYPE_SPIDER ||
-		type == TYPE_FIRE_EXT || type == TYPE_CANDLE || type == TYPE_ERASER || type == TYPE_FLASHLIGHT || type == TYPE_HANDGUN || type == TYPE_TV_REMOTE || type == TYPE_NV_GOGGLES);
+		type == TYPE_FIRE_EXT || type == TYPE_CANDLE || type == TYPE_ERASER || type == TYPE_FLASHLIGHT || type == TYPE_HANDGUN || type == TYPE_TV_REMOTE ||
+		type == TYPE_NV_GOGGLES || type == TYPE_ALARM_CLK);
 }
 bool room_object_t::can_place_onto() const { // Note: excludes flat objects such as TYPE_RUG and TYPE_BLANKET
 	return (type == TYPE_TABLE || type == TYPE_DESK || type == TYPE_DRESSER || type == TYPE_NIGHTSTAND || type == TYPE_COUNTER || type == TYPE_KSINK ||

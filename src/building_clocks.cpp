@@ -223,8 +223,8 @@ void building_t::add_nightstand_clock(unsigned nightstand_obj_id, room_object_t 
 	float const dsign(dir ? 1.0 : -1.0);
 	cube_t clock;
 
-	if (building_obj_model_loader.is_model_valid(OBJ_MODEL_ARLARM_CLK) && rgen.rand_bool()) { // analog alarm clock model
-		vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_ARLARM_CLK)); // D, W, H
+	if (building_obj_model_loader.is_model_valid(OBJ_MODEL_ALARM_CLK) && rgen.rand_bool()) { // analog alarm clock model
+		vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_ALARM_CLK)); // D, W, H
 		float const height(0.33*ns.dz()), hdepth(0.5*height*sz.x/sz.z), hwidth(0.5*height*sz.y/sz.z);
 		float const depth_rand(0.25*(ns_sz[dim] - 2.0*hdepth));
 		float side_shift(0.0);

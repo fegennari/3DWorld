@@ -2132,6 +2132,7 @@ struct building_t : public building_geom_t {
 	bool check_cube_on_or_near_stairs(cube_t const &c) const;
 	bool drop_room_object(room_object_t &obj, point const &dest, point const &player_pos, bool dim, bool dir);
 	bool maybe_use_last_pickup_room_object(point const &player_pos, bool no_time_check=0, bool random_dir=0);
+	bool drop_player_inventory_item(room_object_t &obj, point const &player_pos, vector3d const &dir, float radius, bool place_dim, bool place_dir);
 	void player_fire_handgun(point const &player_pos, float player_radius);
 	bool maybe_update_tape(point const &player_pos, bool end_of_tape);
 	void handle_vert_cylin_tape_collision(point &cur_pos, point const &prev_pos, float z1, float z2, float radius, bool is_player) const;

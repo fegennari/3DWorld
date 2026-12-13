@@ -1327,7 +1327,12 @@ void building_room_geom_t::draw_interactive_player_obj(carried_item_t const &c, 
 		tmp_rgeom.mats_small.upload_draw_and_clear(s);
 	}
 	else if (c.type == TYPE_FIRE_EXT) {
-		building_obj_model_loader.draw_model(s, obj_center, c, cview_dir, WHITE, xlate, OBJ_MODEL_FIRE_EXT);
+		building_obj_model_loader.draw_model(s, obj_center, c, cview_dir, WHITE, xlate, OBJ_MODEL_FIRE_EXT); // facing away from the player
+		check_mvm_update();
+		return; // don't need to run the code below
+	}
+	else if (c.type == TYPE_ALARM_CLK) {
+		building_obj_model_loader.draw_model(s, obj_center, c, -cview_dir, WHITE, xlate, OBJ_MODEL_ALARM_CLK); // facing toward the player
 		check_mvm_update();
 		return; // don't need to run the code below
 	}
