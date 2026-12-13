@@ -366,7 +366,9 @@ void building_t::add_trashcan_to_room(rand_gen_t rgen, room_t const &room, float
 		} // for m
 		cube_t const c(get_cube_height_radius(center, radius, height));
 		if (cube_int_xy_if_nonzero(c, avoid)) continue; // bad placement
-		if (is_obj_placement_blocked(c, room, !room.is_hallway) || overlaps_other_room_obj(c, objs_start)) continue; // bad placement
+		cube_t tc_pad(c);
+		tc_pad.z2() += 0.08*floor_spacing; // make sure there's some clearance on top so that it's not completely covered by a desk, table, sink, etc.
+		if (is_obj_placement_blocked(c, room, !room.is_hallway) || overlaps_other_room_obj(tc_pad, objs_start)) continue; // bad placement
 		colorRGBA color(tcan_colors[rgen.rand() % NUM_TCAN_COLORS]);
 		if (is_bathroom(room.get_room_type(floor_ix)) && color == BLUE) {color = WHITE;} // no recycling bins in bathrooms
 		objs.emplace_back(c, TYPE_TCAN, room_id, dim, dir, 0, tot_light_amt, shape, color);
