@@ -860,16 +860,35 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 				added_cube = 1;
 				cube_t sides[2], fronts[2], back, surfaces[3];
 				get_cubicle_parts(objs[cubicle_obj_id], sides, fronts, back, surfaces);
-				bool has_cup(0), has_trashcan(0);
+				bool has_cup(0), has_trashcan(0), has_computer(0);
 
 				if (has_monitor && rgen.rand_bool()) { // add computer monitor 50% of the time
 					cube_t &surface(surfaces[rgen.rand() % 3]);
 					bool const dim(surface.dy() < surface.dx()), dir(surface.get_center_dim(dim) < c.get_center_dim(dim)); // short dim + dir faces interior
 					bool const add_tower(rgen.rand_bool());
+					unsigned const monitor_obj_id(objs.size());
 					cube_t place_area(surface);
 					place_area.z1() = zval; // extend down to the floor
-					add_computer_to_surface(place_area, dim, !dir, rgen, room_id, tot_light_amt, 1.0, 0.1, add_tower); // sz_scale=1.0, back_edge_space=0.1
-					surface.set_to_zeros(); // clear so that we don't try to place anything else here below
+					has_computer = add_computer_to_surface(place_area, dim, !dir, rgen, room_id, tot_light_amt, 1.0, 0.1, add_tower); // sz_scale=1.0, back_edge_space=0.1
+
+					if (has_computer) {
+						if (!add_tower) { // add a laptop
+							cube_t blocked;
+						
+							for (auto i = objs.begin()+monitor_obj_id; i != objs.end(); ++i) {
+								if (i->type == TYPE_KEYBOARD || i->type == TYPE_COMP_MOUSE) {blocked.assign_or_union_with_cube(*i);} // only include keyboard and mouse (can slide under monitor)
+							}
+							// add a small amount of padding on the sides for extra randomness and as a tie breaker for largest when there's no mouse pad
+							float const max_pad(0.05*surface.get_sz_dim(!dim));
+							for (unsigned d = 0; d < 2; ++d) {blocked.d[!dim][d] += (d ? 1.0 : -1.0)*max_pad*rgen.rand_float();}
+							// place laptop in the space beside the monitor on the side with more room
+							bool const ldir((blocked.d[!dim][0] - surface.d[!dim][0]) < (surface.d[!dim][1] - blocked.d[!dim][1]));
+							cube_t laptop_area(surface);
+							laptop_area.d[!dim][!ldir] = blocked.d[!dim][ldir];
+							place_laptop_on_surface(rgen, laptop_area, room_id, tot_light_amt, dim, !dir, 0.1, 1); // rand_shift_amt=0.1, check_in_surface=1
+						}
+						surface.set_to_zeros(); // clear so that we don't try to place anything else here below
+					}
 				}
 				for (unsigned n = 0; n < 3; ++n) { // add objects to/under cubicle desk surfaces
 					bool const sdim(long_dim ^ (n == 2)), sdir((n == 2) ? !dir : bool(!n));
@@ -4040,21 +4059,28 @@ bool building_t::place_plant_on_obj(rand_gen_t &rgen, cube_t const &place_on, un
 	return 1;
 }
 
-bool building_t::place_laptop_on_obj(rand_gen_t &rgen, room_object_t const &place_on, unsigned room_id, float tot_light_amt, vect_cube_t const &avoid, bool use_dim_dir) {
-	point center(place_on.get_cube_center());
-	for (unsigned d = 0; d < 2; ++d) {center[d] += 0.1*place_on.get_sz_dim(d)*rgen.rand_uniform(-1.0, 1.0);} // add a slight random shift
-	bool const dim(use_dim_dir ? place_on.dim : rgen.rand_bool()), dir(use_dim_dir ? (place_on.dir^place_on.dim^1) : rgen.rand_bool()); // Note: dir is inverted
+bool building_t::place_laptop_on_surface(rand_gen_t &rgen, cube_t const &surface, unsigned room_id, float tot_light_amt, bool dim, bool dir,
+	float rand_shift_amt, bool check_in_surface, vect_cube_t const &avoid)
+{
+	point center(surface.get_cube_center());
+
+	if (rand_shift_amt > 0.0) { // add a random position shift
+		for (unsigned d = 0; d < 2; ++d) {center[d] += rand_shift_amt*surface.get_sz_dim(d)*rgen.signed_rand_float();}
+	}
 	float const width(0.136*get_window_vspace());
-	vector3d sz;
-	sz[!dim] = width;
-	sz[ dim] = 0.7*width;  // depth
-	sz.z     = 0.06*width; // height
-	point const llc(center.x, center.y, place_on.z2());
-	cube_t laptop(llc, (llc + sz));
+	cube_t laptop(point(center.x, center.y, surface.z2()));
+	laptop.z2() += 0.06*width; // height
+	laptop.expand_in_dim(!dim, 0.50*width); // width
+	laptop.expand_in_dim( dim, 0.35*width); // depth
+	if (check_in_surface && !surface.contains_cube_xy(laptop)) return 0;
 	if (has_bcube_int(laptop, avoid)) return 0; // only make one attempt
 	if (!get_walkable_room_bounds(get_room(room_id)).contains_cube(laptop)) return 0; // may clip through a wall
 	interior->room_geom->objs.emplace_back(laptop, TYPE_LAPTOP, room_id, dim, dir, (RO_FLAG_NOCOLL | RO_FLAG_RAND_ROT), tot_light_amt); // Note: invalidates place_on reference
 	return 1;
+}
+bool building_t::place_laptop_on_obj(rand_gen_t &rgen, room_object_t const &place_on, unsigned room_id, float tot_light_amt, vect_cube_t const &avoid, bool use_dim_dir) {
+	bool const dim(use_dim_dir ? place_on.dim : rgen.rand_bool()), dir(use_dim_dir ? (place_on.dir^place_on.dim^1) : rgen.rand_bool()); // Note: dir is inverted
+	return place_laptop_on_surface(rgen, place_on, room_id, tot_light_amt, dim, dir, 0.1, 0, avoid); // rand_shift_amt=0.1, check_in_surface=0
 }
 bool building_t::place_nvgog_on_obj(rand_gen_t &rgen, cube_t const &place_on, unsigned room_id, float tot_light_amt, vect_cube_t const &avoid) {
 	float const width(0.08*get_window_vspace());
