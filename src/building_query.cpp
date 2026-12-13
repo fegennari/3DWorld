@@ -2383,7 +2383,8 @@ public:
 				type == TYPE_GYM_WEIGHT || type == TYPE_BAR_SOAP || type == TYPE_COAT_RACK || type == TYPE_VIS_PHONE || type == TYPE_JUMPSUIT || type == TYPE_CARD_DECK ||
 				type == TYPE_CIGARETTE || type == TYPE_BULLETS || type == TYPE_CEIL_TILE || type == TYPE_MUSHROOM || type == TYPE_SHELL_CASE || type == TYPE_JAR ||
 				type == TYPE_US_FLAG || type == TYPE_FOOD_FISH || type == TYPE_MILK || type == TYPE_FOOD_TUB || type == TYPE_EASEL || type == TYPE_TV_REMOTE ||
-				type == TYPE_WETF_SIGN || type == TYPE_NV_GOGGLES || type == TYPE_FLOOR_LAMP || type == TYPE_RUB_DUCK || type == TYPE_UNICORN || type == TYPE_CAR_BAT) continue;
+				type == TYPE_WETF_SIGN || type == TYPE_NV_GOGGLES || type == TYPE_FLOOR_LAMP || type == TYPE_RUB_DUCK || type == TYPE_UNICORN || type == TYPE_CAR_BAT ||
+				type == TYPE_ALARM_CLK) continue;
 			if (z1 > obj.z2() || z2 < obj.z1()) continue; // zval test
 
 			if (obj.type == TYPE_PARK_SPACE) {
@@ -2781,7 +2782,7 @@ bool room_object_t::is_vert_cylinder() const {
 	return dir; // duct/pipe encoding for vertical is dim=x, dir=1
 }
 bool room_object_t::is_metal_model() const {
-	if (type == TYPE_SILVER || type == TYPE_KEY || type == TYPE_HANDGUN || type == TYPE_HAND_DRYER || type == TYPE_TOASTER) return 1; // handgun doesn't show as reflective
+	if (type == TYPE_SILVER || type == TYPE_KEY || type == TYPE_HANDGUN || type == TYPE_HAND_DRYER || type == TYPE_TOASTER || type == TYPE_ALARM_CLK) return 1; // handgun doesn't look reflective
 	//if (type == TYPE_KITCH_APP || type == TYPE_SURG_TOOLS || type == TYPE_TOWEL_DISP) return 1; // not completely metal, doesn't really work
 	return 0;
 }
@@ -2850,7 +2851,7 @@ void building_t::get_room_obj_cubes(room_object_t const &c, point const &pos, ve
 		type == TYPE_US_FLAG || type == TYPE_BLDG_FOUNT || type == TYPE_THEFT_SENS || type == TYPE_WARN_LIGHT || type == TYPE_FORKLIFT || type == TYPE_OP_TABLE ||
 		type == TYPE_HARDHAT || type == TYPE_TOPHAT || type == TYPE_EX_MACHINE || type == TYPE_COAT_RACK || type == TYPE_VIS_PHONE || type == TYPE_JUMPSUIT ||
 		type == TYPE_SHOWERTUB || type == TYPE_CEIL_TILE || type == TYPE_WALL_GAP || type == TYPE_SINK || type == TYPE_EASEL || type == TYPE_WHEELCHAIR ||
-		type == TYPE_GENERATOR || type == TYPE_WETF_SIGN || type == TYPE_FLOOR_LAMP || type == TYPE_PICNIC || type == TYPE_UMBRELLA)
+		type == TYPE_GENERATOR || type == TYPE_WETF_SIGN || type == TYPE_FLOOR_LAMP || type == TYPE_PICNIC || type == TYPE_UMBRELLA || type == TYPE_ALARM_CLK)
 	{
 		non_cubes.push_back(c); // non-cubes; bar stools are close, should they be included?
 		// allow walking on the floor above a parking garage ramp if there's no cutout; shrink ramp bcube to the ceiling of the top floor of the parking garage

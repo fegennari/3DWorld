@@ -320,6 +320,7 @@ void setup_bldg_obj_types() {
 	bldg_obj_types[TYPE_PICNIC    ] = bldg_obj_type_t(1, 1, 0, 0, 1, 1, 0,  0.0,  0.0,   "picnic table"); // outdoor
 	bldg_obj_types[TYPE_UMBRELLA  ] = bldg_obj_type_t(0, 0, 0, 0, 1, 1, 0,  0.0,  0.0,   "beach umbrella"); // on outdoor tables, so not collidable
 	bldg_obj_types[TYPE_CAR_BAT   ] = bldg_obj_type_t(0, 0, 1, 1, 0, 1, 0, 90.0,  40.0,  "car battery");
+	bldg_obj_types[TYPE_ALARM_CLK ] = bldg_obj_type_t(0, 0, 0, 1, 0, 1, 0, 20.0,  1.0,   "alarm clock");
 	// player_coll, ai_coll, rat_coll, pickup, attached, is_model, lg_sm, value, weight, name [capacity]
 	// animals; not room objects
 	bldg_obj_types[TYPE_RAT       ] = bldg_obj_type_t(0, 0, 1, 1, 0, 1, 0, 8.99,  1.0,   "rat"); // can be picked up

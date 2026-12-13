@@ -2844,7 +2844,7 @@ bool is_blocking_obj_on_top_surface(room_object_t const &o) { // objects on tabl
 		o.type == TYPE_CUP || o.type == TYPE_TOASTER || o.type == TYPE_SILVER || o.type == TYPE_PIZZA_BOX || o.type == TYPE_PLANT_MODEL || o.type == TYPE_CONF_PHONE ||
 		o.type == TYPE_HARDHAT || o.type == TYPE_TOPHAT || o.type == TYPE_COMP_MOUSE || o.type == TYPE_VIS_PHONE || o.type == TYPE_HANDGUN || o.type == TYPE_JAR ||
 		o.type == TYPE_FOOD_TUB || o.type == TYPE_MILK || o.type == TYPE_LAVALAMP || o.type == TYPE_FOOD_TRAY || o.type == TYPE_CARD_DECK || o.type == TYPE_CASHREG ||
-		o.type == TYPE_APPLE || o.type == TYPE_BANANA || o.type == TYPE_CANDLE || o.type == TYPE_FLASHLIGHT);
+		o.type == TYPE_APPLE || o.type == TYPE_BANANA || o.type == TYPE_CANDLE || o.type == TYPE_FLASHLIGHT || o.type == TYPE_ALARM_CLK);
 }
 bool can_place_on_object(room_object_t const &obj, point const &pos, float radius, float z_bias, float start_zval, float &zval) {
 	if (!obj.can_place_onto() && obj.type != TYPE_RUG) return 0; // can't place on this object type
