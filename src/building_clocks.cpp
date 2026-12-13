@@ -4,10 +4,12 @@
 #include "3DWorld.h"
 #include "function_registry.h"
 #include "buildings.h"
+#include "city_model.h" // for object_model_loader_t
 #include "scenery.h" // for s_plant
 #include <ctime>
 
 extern int frame_counter;
+extern object_model_loader_t building_obj_model_loader;
 
 colorRGBA apply_light_color(room_object_t const &o);
 
@@ -217,17 +219,70 @@ void building_t::add_nightstand_clock(unsigned nightstand_obj_id, room_object_t 
 	vector3d const bed_dir(bed.get_cube_center() - ns.get_cube_center());
 	bool dim(fabs(bed_dir.x) < fabs(bed_dir.y)), dir(bed_dir[dim] > 0.0); // facing the bed
 	if (fabs(bed_dir[dim]) > 1.5*bed.get_length()) {dim = ns.dim; dir = ns.dir;} // too far from the bed, face toward the nightstand open drawers
-	vector2d const ns_sz(ns.get_size_xy());
-	float const clock_width(min(0.11f*get_window_vspace(), 0.8f*ns_sz.get_min_val())), clock_height(0.42*clock_width), clock_depth(0.2*clock_width);
-	float const width_rand(0.4*(ns_sz[!dim] - clock_width)), depth_rand(0.25*(ns_sz[dim] - clock_depth)), dsign(dir ? 1.0 : -1.0);
+	vector2d const ns_sz(ns.get_size_xy()), center(ns.xc(), ns.yc());
+	float const dsign(dir ? 1.0 : -1.0);
 	cube_t clock;
-	set_cube_zvals(clock, ns.z2(), (ns.z2() + clock_height));
-	set_wall_width(clock, (ns.get_center_dim(!dim) + width_rand* rgen.signed_rand_float()),          0.5*clock_width, !dim);
-	set_wall_width(clock, (ns.get_center_dim( dim) + depth_rand*(rgen.signed_rand_float() + dsign)), 0.5*clock_depth,  dim); // shift forward
-	add_clock(clock, ns.room_id, ns.light_amt, dim, dir, 1); // digital=1; should we pass in a custom color?
-	objs.back().flags |= (RO_FLAG_ADJ_BOT | RO_FLAG_IS_HOUSE); // flag as being on top of an object so that the back is drawn but not the bottom, and in house
-	set_obj_id(objs); // sets color
+
+	if (building_obj_model_loader.is_model_valid(OBJ_MODEL_ARLARM_CLK) && rgen.rand_bool()) { // analog alarm clock model
+		vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_ARLARM_CLK)); // D, W, H
+		float const height(0.33*ns.dz()), hdepth(0.5*height*sz.x/sz.z), hwidth(0.5*height*sz.y/sz.z);
+		float const depth_rand(0.25*(ns_sz[dim] - 2.0*hdepth));
+		float side_shift(0.0);
+		// if bed to side of nightstand, shift toward the front away from the wall
+		if (dim != ns.dim) {side_shift = (ns.dir ? 1.0 : -1.0)*max(0.0f, rgen.rand_uniform(0.5, 1.0)*(0.5f*ns_sz[!dim] - hwidth));}
+		set_cube_zvals(clock, ns.z2(), (ns.z2() + height));
+		set_wall_width(clock, (center[!dim] + side_shift), hwidth, !dim);
+		set_wall_width(clock, (center[ dim] + depth_rand*(rgen.signed_rand_float() + dsign)), hdepth, dim); // shift forward
+		objs.emplace_back(clock, TYPE_ALARM_CLK, ns.room_id, dim, dir, RO_FLAG_NOCOLL, ns.light_amt, SHAPE_CUBE, WHITE); // cube or horizontal cylinder?
+	}
+	else { // digital clock
+		float const clock_width(min(0.11f*get_window_vspace(), 0.8f*ns_sz.get_min_val())), clock_height(0.42*clock_width), clock_depth(0.2*clock_width);
+		float const width_rand(0.4*(ns_sz[!dim] - clock_width)), depth_rand(0.25*(ns_sz[dim] - clock_depth));
+		set_cube_zvals(clock, ns.z2(), (ns.z2() + clock_height));
+		set_wall_width(clock, (center[!dim] + width_rand* rgen.signed_rand_float()),          0.5*clock_width, !dim);
+		set_wall_width(clock, (center[ dim] + depth_rand*(rgen.signed_rand_float() + dsign)), 0.5*clock_depth,  dim); // shift forward
+		add_clock(clock, ns.room_id, ns.light_amt, dim, dir, 1); // digital=1; should we pass in a custom color?
+		objs.back().flags |= (RO_FLAG_ADJ_BOT | RO_FLAG_IS_HOUSE); // flag as being on top of an object so that the back is drawn but not the bottom, and in house
+		set_obj_id(objs); // sets color
+	}
 	objs[nightstand_obj_id].flags |= RO_FLAG_ADJ_TOP; // flag this object as having something on it
+}
+
+// type: 0=analog, 1=digital, 2=random
+void building_t::add_clock_to_room_wall(rand_gen_t &rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start, int type) {
+	bool const digital((type <= 1) ? (type == 1) : rgen.rand_bool());
+	float const floor_spacing(get_window_vspace()), clock_height((digital ? 0.08 : 0.16)*floor_spacing), clock_z1(zval + get_floor_ceil_gap() - 1.4*clock_height);
+	float const clock_width((digital ? 4.0 : 1.0)*clock_height), clock_depth((digital ? 0.05 : 0.08)*clock_width);
+	cube_t const place_area(get_room_wall_bounds(room));
+	cube_t clock;
+	set_cube_zvals(clock, clock_z1, clock_z1+clock_height);
+
+	for (unsigned n = 0; n < 10; ++n) { // 10 attempts
+		bool const dim(rgen.rand_bool());
+		bool dir(0);
+
+		if (is_industrial()) {
+			dir = (room.d[dim][0] == get_industrial_area().d[dim][0]); // interior wall
+		}
+		else {
+			dir = rgen.rand_bool();
+			if (classify_room_wall(room, zval, dim, dir, 0) == ROOM_WALL_EXT) {dir ^= 1;}
+			if (classify_room_wall(room, zval, dim, dir, 0) == ROOM_WALL_EXT) continue; // shouldn't happen
+		}
+		float const edge_space(max(1.5*clock_width, 0.25*room.get_sz_dim(!dim))); // somewhat centered
+		float const lo(place_area.d[!dim][0] + edge_space), hi(place_area.d[!dim][1] - edge_space);
+		if (lo >= hi) continue; // wall too short
+		float const dsign(dir ? -1.0 : 1.0), wall_pos(place_area.d[dim][dir]);
+		set_wall_width(clock, rgen.rand_uniform(lo, hi), 0.5*clock_width, !dim);
+		clock.d[dim][ dir] = wall_pos;
+		clock.d[dim][!dir] = wall_pos + dsign*clock_depth;
+		cube_t tc(clock);
+		tc.d[dim][!dir] += dsign*0.5*floor_spacing; // add clearance
+		tc.z1() -= 0.1*floor_spacing; // add some clearance to the bottom
+		if (overlaps_obj_or_placement_blocked(tc, room, objs_start) || overlaps_or_adj_int_window(tc)) continue;
+		add_clock(clock, room_id, tot_light_amt, dim, !dir, digital);
+		break; // success
+	} // for n
 }
 
 // [G], [digit], [digit digit], or [{B, P}, digit]
