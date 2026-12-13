@@ -278,12 +278,13 @@ bool building_t::get_room_doorway_dim_dir(cube_t const &room, float zval, bool &
 	return 1;
 }
 
-void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
+void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, float &zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	bool dim(0), dir(0);
 	if (!get_room_doorway_dim_dir(room, zval, dim, dir)) {assert(0);}
 	bool const sink_on_back_wall(zval < ground_floor_z1 /*&& !room.is_ext_basement()*/); // in basement, where it won't block a window
 	bool const bed_side(rgen.rand_bool());
 	float const wall_hthick(0.5*get_wall_thickness()), bars_depth_pos(room.d[dim][dir] - (dir ? 1.0 : -1.0)*wall_hthick), bars_hthick(0.4*wall_hthick);
+	zval = add_flooring(room, zval, room_id, tot_light_amt, FLOORING_LGTILE);
 	cube_t cell(get_room_bounds(room));
 	set_cube_zvals(cell, zval, zval+get_floor_ceil_gap());
 	cube_t place_area(cell);
@@ -291,9 +292,10 @@ void building_t::add_police_jail_cell_objs(rand_gen_t rgen, room_t const &room, 
 	populate_jail_cell(rgen, cell, place_area, zval, room_id, tot_light_amt, !dim, !dir, bed_side, sink_on_back_wall, bars_hthick, bars_depth_pos);
 }
 
-void building_t::add_holding_cell_objs(rand_gen_t rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
+void building_t::add_holding_cell_objs(rand_gen_t rgen, room_t const &room, float &zval, unsigned room_id, float tot_light_amt, unsigned objs_start) {
 	// add benches along the walls
 	float const floor_spacing(get_window_vspace()), max_len(min(1.0*floor_spacing, 0.8*min(room.dx(), room.dy()))), bench_height(0.22*floor_spacing);
+	zval = add_flooring(room, zval, room_id, tot_light_amt, FLOORING_LGTILE);
 	vector3d const bench_sz(rgen.rand_uniform(0.7, 0.9), rgen.rand_uniform(0.8, 1.0)*max_len/bench_height, 1.0); // D, W, H
 	unsigned const num_benches((rgen.rand() % 5) + 4); // 4-8
 	cube_t bench_area(get_room_wall_bounds(room));
