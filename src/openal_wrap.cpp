@@ -65,6 +65,7 @@ public:
 	void add_delayed_sound(sound_params_t const &params, unsigned id, int delay_time) {delayed_sounds.push_back(delayed_sound_t(params, id, delay_time));}
 	string const &get_name(unsigned id) const {assert(id < sound_names.size()); return sound_names[id];}
 	bool is_playing_sound(unsigned sid) const {return (sources.is_playing_sound(sid) || looping_sources.is_playing_sound(sid));}
+	void stop_sound_if_playing(unsigned sid) {sources.stop_sound_if_playing(sid);} // looping sounds not handled here
 
 	void update_sound(unsigned sid, point const &pos, float gain, float pitch) {
 		sources        .update_sound(sid, pos, gain, pitch);
@@ -492,6 +493,12 @@ bool source_manager_t::is_playing_sound(unsigned sid) const {
 	return 0;
 }
 
+void source_manager_t::stop_sound_if_playing(unsigned sid) {
+	for (openal_source &s : sources) {
+		if (s.is_playing_sound(sid)) {s.stop();}
+	}
+}
+
 bool source_manager_t::check_for_active_sound(point const &pos, float radius, float min_gain) const {
 	for (openal_source const &s : sources) {
 		if (s.check_for_active_sound(pos, radius, min_gain)) return 1;
@@ -571,6 +578,11 @@ void proc_delayed_and_placed_sounds() {
 	sound_manager.proc_placed();
 }
 
+void stop_playing_sound(unsigned id) {
+	assert(id < NUM_SOUNDS);
+	sound_manager.stop_sound_if_playing(id);
+}
+
 void openal_next_frame() {
 	if (sound_manager.in_use) {set_openal_listener_as_player();}
 }
@@ -610,6 +622,8 @@ void gen_sound(unsigned id, point const &pos, float gain, float pitch, bool rel_
 void gen_sound_random_var(unsigned id, point const &pos, float gain, float pitch) {}
 void gen_delayed_sound(float delay, unsigned id, point const &pos, float gain, float pitch, bool rel_to_listener) {}
 void proc_delayed_and_placed_sounds() {}
+void stop_playing_sound(unsigned id) {}
+void openal_next_frame() {}
 void init_openal(int &argc, char** argv) {}
 void exit_openal() {}
 

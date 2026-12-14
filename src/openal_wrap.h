@@ -137,6 +137,7 @@ public:
 	void pause_source (unsigned id) const {get_source(id).pause ();}
 	void rewind_source(unsigned id) const {get_source(id).rewind();}
 	bool is_playing_sound(unsigned sid) const;
+	void stop_sound_if_playing(unsigned sid);
 	void update_sound(unsigned sid, point const &pos, float gain, float pitch);
 	bool check_for_active_sound(point const &pos, float radius, float min_gain=0.0) const;
 };
@@ -168,6 +169,7 @@ void gen_sound_random_var(unsigned id, point const &pos, float gain=1.0, float p
 void gen_delayed_sound(float delay, unsigned id, point const &pos, float gain=1.0, float pitch=1.0, bool rel_to_listener=0); // no vel
 void gen_delayed_from_player_sound(unsigned id, point const &pos, float gain=1.0, float pitch=1.0);
 void proc_delayed_and_placed_sounds();
+void stop_playing_sound(unsigned id);
 void play_thunder(point const &pos, float gain, float delay);
 void play_switch_weapon_sound();
 void play_switch_wmode_sound();

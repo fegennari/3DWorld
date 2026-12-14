@@ -293,9 +293,13 @@ class alarm_clock_manager_t {
 	double ring_start_time=0.0, ring_stop_time=0.0;
 	building_t const *cur_bldg=nullptr;
 
-	void clear  () {clock_obj_id = 0; ring_start_time = ring_stop_time = 0.0 ;}
-	bool enabled() const {return (clock_obj_id > 0 && ring_start_time  > 0.0);}
+	bool enabled() const {return (clock_obj_id > 0 && ring_start_time > 0.0);}
 
+	void clear() {
+		clock_obj_id    = 0;
+		ring_start_time = ring_stop_time = 0.0;
+		stop_playing_sound(SOUND_ALARM_CLK);
+	}
 	room_object_t const &get_clock() const {
 		assert(player_building);
 		assert(clock_obj_id > 0);
