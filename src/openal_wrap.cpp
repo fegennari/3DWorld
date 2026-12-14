@@ -192,6 +192,8 @@ public:
 		add_new_sound("hit_tone.wav"   ); // SOUND_HIT_TONE
 		add_new_sound("pigeon.wav"     ); // SOUND_PIGEON
 		add_new_sound("machine.wav"    ); // SOUND_MACHINE
+		add_new_sound("wind_up.wav"    ); // SOUND_WIND_UP
+		add_new_sound("alarm_clock.wav"); // SOUND_ALARM_CLK
 		add_new_sound("white_noise"    ); // SOUND_WHITE_NOISE; no file extension
 		cout << endl;
 
