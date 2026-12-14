@@ -803,6 +803,7 @@ struct building_room_geom_t {
 	unsigned pool_ramp_obj_ix=0, pool_stairs_start_ix=0, last_animal_update_frame=0, first_mall_obj_ix=0, last_mall_obj_ix=0;
 	point tex_origin;
 	colorRGBA wood_color;
+	cube_t ext_objs_bcube; // balconies, fire escapes, etc.
 	courtyard_t courtyard;
 	// objects in rooms; expanded_objs is for things that have been expanded for player interaction; model_objs is for models in drawers; trim_objs is for wall/door/window trim
 	vect_room_object_t objs, expanded_objs, model_objs, trim_objs;

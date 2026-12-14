@@ -3164,6 +3164,10 @@ bool building_t::is_entire_building_occluded(point const &viewer, occlusion_chec
 		if (has_basement() && (i - parts.begin()) == (int)basement_part_ix) continue; // skip the basement, which isn't visible from outside the building
 		if (!check_obj_occluded(*i, viewer, oc, 0, 1)) return 0; // c_is_building_part=1
 	}
+	if (has_room_geom()) { // balconies, fire escapes, ext stairs, etc.
+		cube_t const &bc(interior->room_geom->ext_objs_bcube);
+		if (!bc.is_all_zeros() && !check_obj_occluded(bc, viewer, oc, 0, 1)) return 0;
+	}
 	if (interior_visible_from_other_building_ext_basement(oc.get_xlate(), oc.query_is_for_light)) return 0;
 	return 1; // all parts occluded
 }

@@ -1593,6 +1593,7 @@ void building_t::maybe_add_fire_escape(rand_gen_t &rgen) { // or ladder
 				interior->room_geom->objs.emplace_back(fe_bc, TYPE_FESCAPE, 0, dim, dir, RO_FLAG_EXTERIOR, 1.0, SHAPE_CUBE, BLACK); // room_id=0
 				details.emplace_back(fe_bc, DETAIL_OBJ_COLLIDER);
 				union_with_coll_bcube(fe_bc);
+				interior->room_geom->ext_objs_bcube.assign_or_union_with_cube(fe_bc);
 				return; // success/done
 			} // for d
 		} // for p
@@ -1735,6 +1736,7 @@ void building_t::add_balconies(rand_gen_t &rgen, vect_cube_t &balconies) { // an
 				balconies.push_back(balcony);
 				avoid.push_back(balcony); // shouldn't need to consider area_below
 				avoid.back().expand_by_xy(wall_thickness);
+				interior->room_geom->ext_objs_bcube.assign_or_union_with_cube(balcony);
 				// add exterior step for this balcony so that the player can stand on it and can't pass through the railings
 				cube_t floor_slab(balcony);
 				floor_slab.z2() = balcony.z1() + 0.12*balcony.dz(); // matches code in get_balcony_cubes()
@@ -3280,6 +3282,7 @@ void building_t::add_ext_door_steps(unsigned ext_objs_start) {
 			railing.z2()  = railing.z1() + num_floors*floor_spacing;
 			railings.emplace_back(railing, TYPE_RAILING, 0, !dim, !step_dir, (RO_FLAG_OPEN | RO_FLAG_EXTERIOR), 1.0, SHAPE_CUBE, railing_color);
 			railings.back().item_flags = max(num_floors, 1U) - 1; // store the number of floors-1 in item_flags
+			interior->room_geom->ext_objs_bcube.assign_or_union_with_cube(railing);
 
 			if (add_step_gaps) { // add a metal beam connecting the steps in the form of a railing
 				room_object_t support(railings.back());
