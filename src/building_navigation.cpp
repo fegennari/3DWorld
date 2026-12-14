@@ -2549,7 +2549,17 @@ bool building_t::need_to_update_ai_path(person_t &person) const {
 	else if (goal_player && player_room_changed) {person.missed_player_room_change = 1;}
 	// if we were following the player, don't get distracted by a sound such as another zombie moaning
 	if (goal_player && person.target_valid() && !person.path.empty()) return 0;
-	if (has_nearby_sound(person, get_window_vspace())) {person.missed_player_room_change = 0; return 1;} // new sound source; ignore player as they're not visible
+	point sound_pos;
+
+	if (get_closest_building_sound(person.pos, sound_pos, get_window_vspace())) { // check for new sound source; ignore player as they're not visible
+		if (person.goal_type == GOAL_TYPE_SOUND) { // check for previous sound
+			point const &final_dest(person.path.empty() ? person.target_pos : person.path.front());
+			int const r1(get_room_containing_pt(sound_pos)), r2(get_room_containing_pt(final_dest));
+			if (r1 >= 0 && r1 == r2) return 0; // sound in room we're already headed to
+		}
+		person.missed_player_room_change = 0;
+		return 1;
+	}
 	return 0; // continue on the previously chosen path
 }
 
