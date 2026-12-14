@@ -6,10 +6,13 @@
 #include "buildings.h"
 #include "city_model.h" // for object_model_loader_t
 #include "scenery.h" // for s_plant
+#include "openal_wrap.h"
 #include <ctime>
 
 extern int frame_counter;
+extern double tfticks;
 extern object_model_loader_t building_obj_model_loader;
+extern building_t const *player_building;
 
 colorRGBA apply_light_color(room_object_t const &o);
 
@@ -284,6 +287,55 @@ void building_t::add_clock_to_room_wall(rand_gen_t &rgen, room_t const &room, fl
 		break; // success
 	} // for n
 }
+
+class alarm_clock_manager_t {
+	unsigned clock_obj_id=0; // 0 should never be a valid object id for a clock
+	double ring_start_time=0.0, ring_stop_time=0.0;
+	building_t const *cur_bldg=nullptr;
+
+	void clear  () {clock_obj_id = 0; ring_start_time = ring_stop_time = 0.0 ;}
+	bool enabled() const {return (clock_obj_id > 0 && ring_start_time  > 0.0);}
+
+	room_object_t const &get_clock() const {
+		assert(player_building);
+		assert(clock_obj_id > 0);
+		return player_building->get_room_object_by_index(clock_obj_id);
+	}
+public:
+	void next_frame() {
+		if (player_building == nullptr || player_building != cur_bldg) {clear(); return;} // building change or no building
+		if (!enabled()) return;
+		if (tfticks < ring_start_time) return; // not ready to ring
+		room_object_t const &clock(get_clock());
+		if (clock.type != TYPE_ALARM_CLK) {clear(); return;} // taken by the player, etc.
+
+		if (ring_stop_time == 0.0) { // ring for 15s
+			gen_sound_thread_safe(SOUND_ALARM_CLK, clock.get_cube_center());
+			ring_stop_time = tfticks + 15.0*TICKS_PER_SECOND;
+		}
+		else if (tfticks > ring_stop_time) {clear(); return;} // done ringing
+		register_building_sound(player_building->local_to_camera_space(clock.get_cube_center()), 2.0); // ringing at high volume
+	}
+	void set_clock(unsigned obj_id) {
+		if (ring_stop_time > 0) return; // already ringing
+		if (!enabled() || obj_id != clock_obj_id) {clear();} // new clock, etc.
+		cur_bldg = player_building;
+		clock_obj_id = obj_id;
+		assert(get_clock().type == TYPE_ALARM_CLK);
+		increase_time_by(enabled() ? 1.0 : 2.0); // 2.0s initial + 1s per wind
+	}
+	void increase_time_by(float secs) { // start or extend
+		assert(secs > 0.0);
+		ring_start_time = max(ring_start_time, tfticks) + secs*TICKS_PER_SECOND;
+		gen_sound_thread_safe(SOUND_WIND_UP, get_clock().get_cube_center());
+	}
+	float get_remaining_time() const {return (enabled() ? max((ring_start_time - tfticks), 0.0)/TICKS_PER_SECOND : 0.0);} // in seconds
+};
+alarm_clock_manager_t alarm_clock_manager;
+
+void set_alarm_clock(unsigned obj_id) {alarm_clock_manager.set_clock(obj_id);}
+void alarm_clock_next_frame()         {alarm_clock_manager.next_frame();}
+float get_alarm_clock_time () {return  alarm_clock_manager.get_remaining_time();}
 
 // [G], [digit], [digit digit], or [{B, P}, digit]
 void elevator_floor_to_7seg_digit_pair(string const &str, rgeom_mat_t &mat, cube_t const &face, colorRGBA const &color, bool dim, bool dir, bool ddir) {

@@ -48,6 +48,8 @@ void reset_creepy_sounds();
 void clear_building_water_splashes();
 bool detailed_obj_intersect(room_object_t const &A, room_object_t const &B);
 void make_object_dynamic(room_object_t &obj, building_interior_t &interior);
+void alarm_clock_next_frame();
+float get_alarm_clock_time();
 
 bool in_building_gameplay_mode() {return (game_mode == GAME_MODE_BUILDINGS);} // replaces dodgeball mode
 
@@ -1382,6 +1384,15 @@ public:
 			if (phone_manager.is_phone_ringing() && player_held_object.type == TYPE_PHONE) { // player is holding a ringing phone, give them a hint
 				draw_text(LT_BLUE, -0.001*aspect_ratio, -0.009, -0.02, "[Press space to silence phone]");
 			}
+			else {
+				float const alarm_time(get_alarm_clock_time());
+
+				if (alarm_time > 0.0) {
+					std::ostringstream oss;
+					oss << "Alarm: " << int(ceil(alarm_time)) << "s";
+					draw_text(LT_BLUE, -0.001*aspect_ratio, -0.0095, -0.02, oss.str());
+				}
+			}
 			if (in_building_gameplay_mode()) {
 				float const lvl(min(cur_building_sound_level, 1.0f));
 				unsigned const num_bars(round_fp(20.0*lvl));
@@ -1440,6 +1451,7 @@ public:
 		show_stats();
 		phone_manager.next_frame(); // even if not in gameplay mode?
 		lava_manager .next_frame();
+		alarm_clock_next_frame();
 		enable_night_vision = player_using_night_vision();
 		float const fticks_clamped(min(fticks, 0.25f*TICKS_PER_SECOND)); // limit to 250ms so that the player doesn't die when un-paused
 		float const elapsed_ticks(animate2 ? fticks_clamped : 0.0), elapsed_secs(elapsed_ticks/TICKS_PER_SECOND); // no time elapsed when time is paused

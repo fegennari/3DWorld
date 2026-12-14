@@ -42,6 +42,7 @@ void play_hum_sound(point const &pos, float gain, float pitch);
 bool ceiling_fan_is_on(room_object_t &obj, vect_room_object_t const &objs);
 bool object_has_something_on_it(room_object_t const &obj, vect_room_object_t const &objs, vect_room_object_t::const_iterator objs_end);
 float get_tub_water_zval(room_object_t const &c);
+void set_alarm_clock(unsigned obj_id);
 
 // Note: pos is in camera space
 void gen_sound_thread_safe(unsigned id, point const &pos, float gain, float pitch, float gain_scale, bool skip_if_already_playing) {
@@ -574,7 +575,7 @@ bool building_t::apply_player_action_key(point const &closest_to_in, vector3d co
 					else if (type == TYPE_PICTURE || type == TYPE_TPROLL || type == TYPE_MWAVE || type == TYPE_TV || type == TYPE_MONITOR || type == TYPE_BLINDS ||
 						type == TYPE_SWITCH || type == TYPE_BOOK || type == TYPE_BRK_PANEL || type == TYPE_BREAKER || type == TYPE_ATTIC_DOOR || type == TYPE_OFF_CHAIR ||
 						type == TYPE_WFOUNTAIN || type == TYPE_VENDING || type == TYPE_MED_CAB || type == TYPE_LOCKER || type == TYPE_TCAN || type == TYPE_CASHREG ||
-						type == TYPE_COM_FRIDGE || type == TYPE_HAND_DRYER || type == TYPE_TV_REMOTE || type == TYPE_PUNCH_BAG) {keep = 1;}
+						type == TYPE_COM_FRIDGE || type == TYPE_HAND_DRYER || type == TYPE_TV_REMOTE || type == TYPE_PUNCH_BAG || type == TYPE_ALARM_CLK) {keep = 1;}
 					else if ((type == TYPE_STOVE || type == TYPE_SHOWER || type == TYPE_SHOWERTUB /*|| type == TYPE_FRIDGE*/) && !i->in_mall()) {keep = 1;} // not in plumbing store
 					else if (type == TYPE_O_SHOWER && i->contains_pt(closest_to)) {keep = 1;} // only if standing inside
 					else if (type == TYPE_LG_BALL && i->has_dstate()) {keep = 1;}
@@ -1068,12 +1069,16 @@ bool building_t::interact_with_object(unsigned obj_ix, point const &int_pos, poi
 	}
 	else if (type == TYPE_HAND_DRYER) { // hand dryer
 		gen_sound_thread_safe(SOUND_HAND_DRYER, local_center, 1.0, 1.0, 1.0, 1); // skip_if_already_playing=1
-		sound_scale = 0.5; // very little sound
+		sound_scale = 0.5;
 	}
 	else if (type == TYPE_PUNCH_BAG) {
 		assert(obj.item_flags < interior->room_geom->punching_bags.size());
 		interior->room_geom->punching_bags[obj.item_flags].apply_force(1.0*vector3d(int_dir.x, int_dir.y, 0.0));
 		gen_sound_thread_safe_at_player(SOUND_KICK_BALL, 1.0, 0.8);
+	}
+	else if (type == TYPE_ALARM_CLK) {
+		set_alarm_clock(obj_ix);
+		sound_scale = 0.25;
 	}
 	else if (is_ball_type(type)) { // push the ball
 		assert(obj.has_dstate());
