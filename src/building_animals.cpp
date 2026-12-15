@@ -1373,10 +1373,10 @@ bool building_t::update_spider_pos_orient(spider_t &spider, point const &camera_
 		}
 		else { // check exterior walls; the spider can walk on them (including windows), but only if they're closed
 			float const wall_thickness(get_wall_thickness()), door_open_dist(get_door_open_dist());
-			auto const parts_end(get_real_parts_end_inc_sec());
+			auto const parts_end_sec(get_real_parts_end_inc_sec()), parts_end(get_real_parts_end());
 			point const query_pt(get_inv_rot_pos(camera_bs)); // for open exterior door tests
 
-			for (auto i = parts.begin(); i != parts_end; ++i) {
+			for (auto i = parts.begin(); i != parts_end_sec; ++i) {
 				if (is_parking() && i->z1() >= ground_floor_z1) { // parking structure exterior walls have no windows; use cached wall sections
 					for (cube_t const &wall : interior->parking_str_walls) {
 						if (wall.z1() < tc.z2() && wall.z2() > tc.z1()) {surface_orienter.register_cube(wall);}
@@ -1391,9 +1391,11 @@ bool building_t::update_spider_pos_orient(spider_t &spider, point const &camera_
 						cubes.clear();
 						cubes.push_back(cube); // start with entire length
 
-						for (auto j = parts.begin(); j != get_real_parts_end(); ++j) { // clip against other parts
+						for (auto j = parts.begin(); j != parts_end; ++j) { // clip against other parts
 							if (j == i) continue; // skip self
-							subtract_cube_from_cubes(*j, cubes); // subtract this part from current cubes by clipping in XY
+							cube_t sub(*j);
+							sub.expand_in_dim(dim, wall_thickness);
+							subtract_cube_from_cubes(sub, cubes, nullptr, 1); // subtract this part from current cubes by clipping in XY; clip_in_z=1
 						}
 						if (is_basement(i) && has_ext_basement()) { // check for extended basement door and exclude it if open
 							door_t const &door(interior->get_ext_basement_door());
