@@ -3047,11 +3047,13 @@ int building_t::ai_room_update(person_t &person, float delta_dir, unsigned perso
 	if (person.on_mall_stairs && interior->mall_info->ent_stairs.contains_pt(person.pos)) {
 		person.pos.z = interior->mall_info->ent_stairs.z1() + radius; // move back down to mall floor level to run path finding; will reset zval later if on stairs
 	}
-	if (update_path) { // need to update based on player movement; higher priority than choose_dest
+	if (update_path) { // need to update based on player movement or sound; higher priority than choose_dest
+		person_t const old_person_state(person);
 		bool const goal_ret(choose_dest_goal(person, rgen)); // check if person can reach the target
 
 		if (!goal_ret || !find_route_to_point(person, coll_dist, 0, 1, person.path)) { // is_first_path=0, following_player=1
-			choose_dest = 1; // or increment person.cur_rseed and return AI_WAITING? or restore person to prev value?
+			if (old_person_state.target_valid()) {person = old_person_state;} // if old target was valid, restore old state
+			else {choose_dest = 1;} // otherwise choose a new dest
 		}
 		else { // success
 			assert(!person.path.empty());
