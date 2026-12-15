@@ -41,6 +41,7 @@ void get_sphere_boundary_pts(point const &center, float radius, point *pts, bool
 unsigned get_L_stairs_first_flight_count(stairs_landing_base_t const &s, float landing_width);
 void get_L_stairs_entrances(stairs_landing_base_t const &s, float doorway_width, bool for_placement, cube_t entrances[2]);
 bool bed_is_wide(room_object_t const &c);
+bool is_alarm_clock_ringing();
 
 float get_ped_radius     () {return ped_manager_t::get_ped_radius();}
 float get_ped_coll_radius() {return COLL_RADIUS_SCALE*get_ped_radius();}
@@ -2435,6 +2436,8 @@ bool building_t::is_player_visible(person_t const &person, unsigned vis_test) co
 	unsigned const person_floor_ix(get_floor_for_zval(person.pos.z));
 	unsigned const floor_delta(abs((int)cur_player_building_loc.floor_ix - (int)person_floor_ix));
 	bool const same_room_and_floor(same_room && floor_delta == 0); // Note: doesn't check cur_player_building_loc.stairs_ix
+	// if alarm clock is ringing and player is not in the room, ignore them and head to the sound
+	if (!same_room_and_floor && is_alarm_clock_ringing() && person.goal_type == GOAL_TYPE_SOUND) return 0;
 	bool has_los(0);
 
 	if (same_room_and_floor) {
@@ -2547,8 +2550,8 @@ bool building_t::need_to_update_ai_path(person_t &person) const {
 		return 1;
 	}
 	else if (goal_player && player_room_changed) {person.missed_player_room_change = 1;}
-	// if we were following the player, don't get distracted by a sound such as another zombie moaning
-	if (goal_player && person.target_valid() && !person.path.empty()) return 0;
+	// if we were following the player, don't get distracted by a sound such as another zombie moaning, but do get distracted by ringting alarm clocks
+	if (goal_player && person.target_valid() && !person.path.empty() && !is_alarm_clock_ringing()) return 0;
 	point sound_pos;
 
 	if (get_closest_building_sound(person.pos, sound_pos, get_window_vspace())) { // check for new sound source; ignore player as they're not visible
