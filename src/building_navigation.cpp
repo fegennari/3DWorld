@@ -3058,7 +3058,7 @@ int building_t::ai_room_update(person_t &person, float delta_dir, unsigned perso
 		else { // success
 			assert(!person.path.empty());
 			person.next_path_pt(1);
-			person.following_player = 1;
+			person.following_player = 1; // or sound
 			choose_dest = 0;
 			speed_mult  = 1.5*base_speed_mult; // faster when the player is in the same room
 			// run logic to play zombie sounds
@@ -3070,6 +3070,15 @@ int building_t::ai_room_update(person_t &person, float delta_dir, unsigned perso
 			if (play_sound) { // alert other zombies if in the same room and floor as player, except in backrooms/parking garage/retail/mall/restaurant, unless player is visible
 				bool const alert_other_zombies(same_room_and_floor && (!is_single_large_room(person.cur_room) || is_player_visible(person, 1)));
 				maybe_play_zombie_sound(person.pos, person_ix, alert_other_zombies);
+			}
+			if (!person.path.empty()) { // check for short backtracking path and skip to the next point
+				point const &pn(person.path.back());
+
+				if (dist_less_than(person.pos, person.target_pos, coll_dist)) { // short segment
+					if (dot_product((pn - person.pos).get_norm(), (person.target_pos - person.pos).get_norm()) < -0.5) { // target is backtracking from next pos
+						if (pt_line_dist_less_than(person.pos, person.target_pos, pn, 0.25*coll_dist)) {person.next_path_pt(0);}
+					}
+				}
 			}
 		}
 	}
