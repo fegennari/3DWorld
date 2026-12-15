@@ -313,9 +313,9 @@ public:
 		room_object_t const &clock(get_clock());
 		if (clock.type != TYPE_ALARM_CLK) {clear(); return;} // taken by the player, etc.
 
-		if (ring_stop_time == 0.0) { // ring for 15s
+		if (ring_stop_time == 0.0) { // ring for 12s (the length of the audio clip)
 			gen_sound_thread_safe(SOUND_ALARM_CLK, clock.get_cube_center());
-			ring_stop_time = tfticks + 15.0*TICKS_PER_SECOND;
+			ring_stop_time = tfticks + 12.0*TICKS_PER_SECOND;
 		}
 		else if (tfticks > ring_stop_time) {clear(); return;} // done ringing
 		register_building_sound(player_building->local_to_camera_space(clock.get_cube_center()), 2.0); // ringing at high volume
