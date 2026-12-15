@@ -2965,16 +2965,18 @@ void building_t::add_room_lights(vector3d const &xlate, unsigned building_id, bo
 				}
 			}
 			dl_sources.back().disable_shadows();
-			cube_t sphere_bc;
+			cube_t sphere_bc, light_bc_sec(light_bc2);
 			sphere_bc.set_from_sphere(sec_lpos, sec_light_radius);
-			assert(light_bc2.intersects(sphere_bc));
-			light_bc2.intersect_with_cube(sphere_bc);
+			assert(light_bc_sec.intersects(sphere_bc));
+			light_bc_sec.intersect_with_cube(sphere_bc);
 			// check PG walls; won't shadow upward lights and might cover the smaller bounds; not valid for rotated buildings because we're already in rotated space
-			if (is_parking_garage && !is_rotated()) {refine_light_bcube_pg_walls(lpos, light_bc2);}
-			if (!is_rot_cube_visible(light_bc2, xlate, 1)) {dl_sources.pop_back();} // light not actually visible, remove it
+			if (is_parking_garage && !is_rotated()) {refine_light_bcube_pg_walls(lpos, light_bc_sec);}
+			// clip lamp z1 just under surface lamp is resting on to prevent light leaking on floor below
+			if (is_lamp) {max_eq(light_bc_sec.z1(), (i->z1() - get_trim_thickness()));}
+			if (!is_rot_cube_visible(light_bc_sec, xlate, 1)) {dl_sources.pop_back();} // light not actually visible, remove it
 			else { // light is visible
-				dl_sources.back().set_custom_bcube(light_bc2);
-				max_eq(lights_bcube.z2(), light_bc2.z2()); // extend to reach the top of this light's influence
+				dl_sources.back().set_custom_bcube(light_bc_sec);
+				max_eq(lights_bcube.z2(), light_bc_sec.z2()); // extend to reach the top of this light's influence
 			}
 		} // end upward light
 	} // for i (objs)
