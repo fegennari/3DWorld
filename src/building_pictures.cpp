@@ -192,6 +192,7 @@ public:
 				std::string const &dir_str(dir_strs[i->get_orient()]);
 				std::string const &room_str(room_names[rtype]); // what about store names? currently there are no cameras in stores
 				std::ostringstream oss;
+				bool no_dir(0);
 				
 				if (room_str == "Hallway") { // primary hallway; shorten hallway => hall and add floor number
 					oss << "Hall " << (floor_ix+1);
@@ -200,10 +201,14 @@ public:
 					camera_rooms.insert(i->room_id);
 					oss << "Block " << camera_rooms.size() << " Floor " << (floor_ix+1);
 				}
-				else { // retail, etc.
-					oss << room_str ; // floor starts from 1; dir is opposite the room end
+				else if (room_str == "Interrogation Room") {
+					oss << "Interrogation " << (floor_ix+1);
+					no_dir = 1;
 				}
-				oss << " " << dir_str;
+				else { // retail, etc.
+					oss << room_str; // floor starts from 1; dir is opposite the room end
+				}
+				if (!no_dir) {oss << " " << dir_str;}
 				cameras.back().tag = oss.str();
 			}
 			else if (i->type == TYPE_MONITOR && room.intersects(*i)) { // register monitor

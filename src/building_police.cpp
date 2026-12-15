@@ -48,6 +48,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 	}
 	// find adjacent cand rooms that aren't connected to make into {interrogation, viewing} room pairs; stop if there are fewer than 3 cands (int room pair + bathroom)
 	unsigned num_cand_rem(cand_rooms.size()), num_int_rooms(0), num_cells[2] = {};
+	bool need_security_room(0);
 
 	for (auto r1 = cand_rooms.begin(); r1 != cand_rooms.end() && num_cand_rem >= 3 && num_int_rooms < 3; ++r1) {
 		if (r1->used) continue; // already assigned
@@ -91,6 +92,7 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 				room1.assign_to((r1_interr ? RTYPE_INTERR  : RTYPE_VIEWING), f);
 				room2.assign_to((r1_interr ? RTYPE_VIEWING : RTYPE_INTERR ), f);
 				add_one_way_mirror_to_wall(wall, dim, dir, (r1_interr ? r1->rid : r2->rid), (r1_interr ? r2->rid : r1->rid));
+				need_security_room = 1;
 			} // for f
 			r1->used = r2->used = 1;
 			num_cand_rem -= 2;
@@ -98,9 +100,8 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 			break; // only need one pair for r1
 		} // for r2
 	} // for r1
-
-	// any remaining private rooms can be made into jail cells or holding cells
-	for (room_cand_t const &c : cand_rooms) {
+	// any remaining private rooms can be made into jail cells or holding cells, with possibly a security room
+	for (room_cand_t &c : cand_rooms) {
 		if (num_cand_rem <= 1) break; // reserve one cand for the bathroom
 		if (c.used) continue; // interrogation or viewing room from above
 		room_t &room(get_room(c.rid));
@@ -109,7 +110,14 @@ void building_t::assign_police_station_rooms(rand_gen_t rgen) {
 
 		for (unsigned f = 0; f < c.num_floors; ++f) {
 			if (!(c.floor_mask & (1U << f))) continue;
-			room.assign_to((is_holding ? RTYPE_HOLD_CELL : RTYPE_JAIL_CELL), f);
+			room_type rtype(is_holding ? RTYPE_HOLD_CELL : RTYPE_JAIL_CELL);
+
+			if (f == 0 && !is_holding && need_security_room) { // make first ground floor holding cell into a security room
+				rtype = RTYPE_SECURITY;
+				need_security_room = 0;
+				c.floor_mask &= ~(1U << f); // no metal doors or bars
+			}
+			room.assign_to(rtype, f);
 		}
 		change_room_door_type(c.rid, (is_holding ? DOOR_TYPE_BARS : DOOR_TYPE_JAIL), c.floor_mask); // replace office door with metal door
 
