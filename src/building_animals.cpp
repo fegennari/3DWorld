@@ -33,6 +33,7 @@ void register_fly_attract(bool no_msg);
 bool phone_is_ringing();
 unsigned get_fishtank_coll_cubes(room_object_t const &c, cube_t cubes[7]);
 template<typename T> bool line_int_cubes_exp(point const &p1, point const &p2, vector<T> const &cubes, vector3d const &expand, cube_t const &line_bcube);
+bool is_alarm_clock_ringing();
 
 
 void building_animal_t::sleep_for(float time_secs_min, float time_secs_max) {
@@ -710,8 +711,11 @@ void building_t::update_rat(rat_t &rat, point const &camera_bs, float timestep, 
 	// apply scare logic
 	bool const was_scared(rat.fear > 0.0);
 	scare_rat(rat, camera_bs);
-	rat.attacking = (rat.near_player && can_attack_player);
-	if (rat.attacking) {rat.fear = 0.0;} // no fear when attacking
+
+	if (!is_alarm_clock_ringing() || rat.fear == 0.0) { // alarm clock scares rats even when attacking
+		rat.attacking = (rat.near_player && can_attack_player);
+		if (rat.attacking) {rat.fear = 0.0;} // no fear when attacking
+	}
 	bool const is_scared(rat.fear > 0.0), newly_scared(is_scared && !was_scared);
 
 	// determine destination

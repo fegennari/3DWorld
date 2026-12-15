@@ -334,12 +334,14 @@ public:
 		gen_sound_thread_safe(SOUND_WIND_UP, get_clock().get_cube_center());
 	}
 	float get_remaining_time() const {return (enabled() ? max((ring_start_time - tfticks), 0.0)/TICKS_PER_SECOND : 0.0);} // in seconds
+	bool is_ringing() const {return (enabled() && ring_stop_time > 0 && tfticks < ring_stop_time);}
 };
 alarm_clock_manager_t alarm_clock_manager;
 
 void set_alarm_clock(unsigned obj_id) {alarm_clock_manager.set_clock(obj_id);}
 void alarm_clock_next_frame()         {alarm_clock_manager.next_frame();}
 float get_alarm_clock_time () {return  alarm_clock_manager.get_remaining_time();}
+bool is_alarm_clock_ringing() {return  alarm_clock_manager.is_ringing();}
 
 // [G], [digit], [digit digit], or [{B, P}, digit]
 void elevator_floor_to_7seg_digit_pair(string const &str, rgeom_mat_t &mat, cube_t const &face, colorRGBA const &color, bool dim, bool dir, bool ddir) {
