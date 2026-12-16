@@ -552,15 +552,15 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 						set_wall_width(short_swall, hall_inner, wall_half_thick, min_dim);
 
 						// add inner (windowless) and outer rooms
-						float const rooms_range[2] = {short_swall.d[!min_dim][0], short_swall.d[!min_dim][1]};
+						float const rooms_range[2] = {short_swall.d[!min_dim][0], short_swall.d[!min_dim][1]}; // inside edges of connector hallways
 						float const span(rooms_range[1] - rooms_range[0]), cent_room_width(span/num_cent_rooms);
 						cube_t room_outer(*p), room_inner(*p);
-						room_outer.d[min_dim][!d] = hall_outer; // other dim stays at wall_edge
-						room_inner.d[min_dim][ d] = hall_inner;
-						room_inner.d[min_dim][!d] = hall_wall_pos[d];
+						room_outer.d[min_dim][!d] = hall_outer; // inside dir/outside of sec hallway; outside dir stays at exterior wall_edge
+						room_inner.d[min_dim][ d] = hall_inner; // outside dir adjacent to sec hallway
+						room_inner.d[min_dim][!d] = hall_wall_pos[d]; // inside dir adjacen to pri hallway
 						int shift_edges_mode[2] = {0,0}; // shift: 0=normal, 1=opposite, 2=none
 
-						for (unsigned e = 0; e < 2; ++e) { // for each end of building in long dim
+						for (unsigned e = 0; e < 2; ++e) { // outer rooms for each end of building in long dim
 							float const esign(e ? -1.0 : 1.0); // Note: offset_inner == (rooms_range[e] + esign*wall_half_thick)
 							float const other_edge(p->d[!min_dim][e]), offset_outer(s_hall.d[!min_dim][e]), offset_inner(offset_outer + esign*sh_width);
 							c_hall.d[!min_dim][ e] = offset_outer;
