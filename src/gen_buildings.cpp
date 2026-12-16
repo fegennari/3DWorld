@@ -25,7 +25,7 @@ unsigned const SHADOW_ONLY_TEX     = RED_TEX;   // alias to differentiate shadow
 
 bool camera_in_building(0), interior_shadow_maps(0), player_is_hiding(0), player_in_unlit_room(0), player_in_walkway(0), player_in_int_elevator(0), player_on_house_stairs(0);
 bool building_has_open_ext_door(0), sec_camera_shadow_mode(0), player_in_ww_elevator(0), player_in_skyway(0), player_on_moving_ww(0), player_on_escalator(0);
-bool player_in_tunnel(0), player_in_mall(0), player_in_uge(0), building_alarm_active(0), player_in_backrooms(0);
+bool player_in_tunnel(0), player_in_mall(0), player_in_uge(0), building_alarm_active(0), player_in_backrooms(0), disable_building_indir(0);
 int player_in_basement(0); // 0=no, 1=below ground level, 2=in basement and not on stairs, 3=in extended basement
 int player_in_closet  (0); // uses flags RO_FLAG_IN_CLOSET (player in closet), RO_FLAG_LIT (closet light is on), RO_FLAG_OPEN (closet door is open)
 int player_in_water   (0); // 0=no, 1=standing in water, 2=head underwater
@@ -514,7 +514,7 @@ void set_interior_lighting(shader_t &s, bool have_indir) {
 	bool const is_in_mall(player_in_basement == 3 && player_building && player_building->has_mall());
 	bool const has_mall_skylight(is_in_mall && player_building->has_mall_skylight());
 	bool const is_in_parking_str(player_building && player_building->is_parking()); // increased ambient light since there are open walls
-	bool const in_dark_room(player_in_dark_room());
+	bool const in_dark_room(!disable_building_indir && player_in_dark_room());
 	// if the player is in the basement or attic, ambient light should be a constant color rather than the color of the sun or moon;
 	// but this is set elsewhere and we have no control over it, and some areas such as malls require ambient light, so we can't leave it at zero
 	float const target_blscale((player_in_basement || player_in_attic) ? (is_in_mall ? (has_mall_skylight ? 1.0 : 0.8) : 0.0) :
@@ -524,7 +524,8 @@ void set_interior_lighting(shader_t &s, bool have_indir) {
 	static int lu_frame1(0), lu_frame2(0), lu_frame3(0);
 	interpolate_over_time(blscale, target_blscale, 0.5, lu_frame1); // indir/ambient lighting slowly transitions when entering or leaving the basement or walkway
 	interpolate_over_time(ascale,  target_ascale,  0.5, lu_frame2);
-	if (!have_indir) {indir_weight = 0.0;} // turn off immediately
+	if (disable_building_indir) {} // no indir_weight update
+	else if (!have_indir) {indir_weight = 0.0;} // turn off immediately
 	else {interpolate_over_time(indir_weight, 1.0, 2.0, lu_frame3);}
 	float ambient_scale(0.5f*(ascale + blscale)*light_scale);
 	float diffuse_scale(0.2f*blscale*light_scale); // reduce diffuse and specular lighting for sun/moon

@@ -7,7 +7,7 @@
 #include "openal_wrap.h" // for teleport sound
 
 
-extern bool def_tex_compress;
+extern bool def_tex_compress, disable_building_indir;
 extern int window_width, window_height, animate2, frame_counter, display_mode, window_width, window_height;
 extern float def_tex_aniso, NEAR_CLIP;
 extern double tfticks;
@@ -18,6 +18,7 @@ void postproc_convert_to_grayscale(unsigned xsize, unsigned ysize);
 void set_camera_pos_dir(point const &pos, vector3d const &dir);
 void get_security_camera_info(room_object_t const &c, point &lens_pt, point &rot_pt, vector3d &camera_dir, vector3d &rot_axis, float &rot_angle);
 void setup_building_lights(vector3d const &xlate, bool sec_camera_mode);
+cube_t get_building_indir_light_bounds();
 
 vector3d get_global_camera_space_offset() {return vector3d((xoff2 - xoff)*DX_VAL, (yoff2 - yoff)*DY_VAL, 0.0);}
 
@@ -134,6 +135,8 @@ class video_camera_manager_t {
 		pos_dir_up const old_camera_pdu(camera_pdu); // reflect camera frustum used for VFC
 		camera_pos = camera_origin = camera.pos + xlate; // change from building space to camera space
 		cview_dir  = camera.dir; // up_vector remains at +z
+		// disable indir lighting for floors other than the one the player is currently on because it may not have been calculated and would be too dark
+		disable_building_indir = (cur_building && fabs(camera_pos.z - old_camera_pos.z) > 0.5*cur_building->get_window_vspace() /*&& get_building_indir_light_bounds().contains_pt(camera.pos)*/);
 		set_camera_pdu();
 		setup_building_lights(xlate, 1); // this is slow as it likely thrashes the shadow cache, but results look bad without lighting
 		fgMatrixMode(FG_MODELVIEW);
@@ -157,6 +160,7 @@ class video_camera_manager_t {
 		camera_origin = old_camera_origin;
 		cview_dir     = old_cview_dir;
 		camera_pdu    = old_camera_pdu; // restore camera_pdu
+		disable_building_indir = 0;
 	}
 public:
 	void register_building(building_t &b, room_t const &room) {
