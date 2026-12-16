@@ -874,6 +874,9 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				add_police_jail_cell_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);
 				is_jail = added_obj = no_whiteboard = no_plants = 1;
 			}
+			else if (init_rtype_f0 == RTYPE_OPEN_SPACE) {
+				added_obj = no_whiteboard = create_office_cubicles(rgen, *r, room_center.z, room_id, tot_light_amt);
+			}
 			else if (!residential && f == 0) { // commercial building special pre-assigned first floor rooms; can be in a stacked part
 				if (init_rtype_f0 == RTYPE_UTILITY) {
 					added_obj = no_whiteboard = no_plants = is_utility = add_office_utility_objs(rgen, *r, room_center.z, room_id, tot_light_amt, objs_start);

@@ -29,6 +29,7 @@ bool building_t::maybe_create_nested_bathroom(room_t &room, rand_gen_t &rgen) { 
 	if (room.is_bathroom_rtype())          return 0; // no bathroom inside another bathroom
 	if (check_skylight_intersection(room)) return 0; // unlikely, but not handled here
 	if (count_num_int_doors(room) > 1)     return 0; // one door only
+	if (room.get_room_type(0) == RTYPE_OPEN_SPACE) return 0; // no open space rooms
 	float const floor_spacing(get_window_vspace()), rdx(room.dx()), rdy(room.dy());
 	if (min(rdx, rdy) < 2.0*floor_spacing || max(rdx, rdy) < 2.5*floor_spacing) return 0; // too small
 	float const door_width(get_doorway_width()), door_hwidth(0.5*door_width), wall_thick(get_wall_thickness()), wall_hthick(0.5*wall_thick);
