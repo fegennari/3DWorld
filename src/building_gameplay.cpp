@@ -1395,11 +1395,11 @@ public:
 			}
 			if (in_building_gameplay_mode()) {
 				float const lvl(min(cur_building_sound_level, 1.0f));
-				unsigned const num_bars(round_fp(20.0*lvl));
+				unsigned const num_bars(round_fp(50.0*lvl));
 
 				if (num_bars > 0) { // display sound meter
 					colorRGBA const color(lvl, (1.0 - lvl), 0.0, 1.0); // green => yellow => orange => red
-					draw_text(color, -0.005*aspect_ratio, -0.010, -0.02, string(num_bars, '#'));
+					draw_text(color, -0.0015*aspect_ratio, -0.010, -0.02, string(num_bars, 'l'), 1.2);
 				}
 				// technically, the player is still hiding, even if the phone is ringing; zombies may be attracted to the sound but won't actually see the player
 				if (player_is_hiding && camera_in_building && !phone_manager.is_phone_ringing()) {draw_text(LT_BLUE, -0.001*aspect_ratio, -0.009, -0.02, "[Hiding]");}
