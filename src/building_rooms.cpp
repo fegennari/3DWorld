@@ -337,8 +337,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 		else if (r->is_office || (r->get_has_skylight() && !industrial_room && !is_restroom())) {
 			// more lights for large offices; light size varies by office size; parking garages are handled later
 			light_density = 0.5;
-			float const room_size(dx + dy); // normalized to office size
-			light_size = max(0.015f*room_size, 0.67f*def_light_size);
+			light_size    = min(max(0.015f*(dx + dy), 0.67f*def_light_size), 1.5f*def_light_size); // normalized to office size
 		}
 		else if (is_backrooms) { // large office basement room
 			light_density = 0.55;
