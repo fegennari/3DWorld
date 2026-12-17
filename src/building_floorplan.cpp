@@ -514,7 +514,6 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 				// Note: the ring_hall_room_depth check can fail for two level retail areas that force wider hallways for U-shaped stairs
 				if (ring_hall_room_depth > 2.0f*doorway_width && hall_len > 12.5*window_vspacing && !is_a_school && rgen.rand_bool()) {
 					float const hall_offset(room_len); // outer edge of hallway to building exterior on each end
-					bool const add_doors_to_main_wall(rgen.rand_bool());
 					unsigned const num_cent_rooms(num_rooms - 2); // skip the rooms on each side
 					unsigned const bathroom_ix(rgen.rand_bool() ? 0 : num_cent_rooms-1); // place bathrooms on one of the end center rooms
 					unsigned const open_space_dir(is_office_bldg() ? rgen.rand_bool() : 2); // only office buildings (2 is neither dir)
@@ -528,6 +527,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 						float const targ_side_room_split(hall_outer + 0.5f*dsign*(conn_hall_len + sh_width)); // split room halfway
 						float const side_room_split(shift_val_to_not_intersect_window(*p, targ_side_room_split, window_hspacing[min_dim], window_border, min_dim));
 						bool const is_open_space(d == open_space_dir && conn_hall_len > 2.5*window_vspacing);
+						bool const add_doors_to_main_wall(conn_hall_len > 2.0*window_vspacing && rgen.rand_bool()); // room must be large enough to have two doors
 						cube_t s_hall(*p), c_hall(*p); // {short hall, connector hall}
 						s_hall.d[ min_dim][ d] = hall_outer;
 						s_hall.d[ min_dim][!d] = hall_inner;
