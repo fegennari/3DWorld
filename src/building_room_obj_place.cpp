@@ -829,11 +829,15 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 		set_wall_width(blocker, room.get_center_dim(long_dim), 0.75*doorway_width, long_dim);
 		if (!(num_cubes & 1)) {--num_cubes;} // odd number of cubes so that gap is a single cube
 	}
+	cube_t const &part(get_part_for_room(room));
 	float const cube_width(rlength/num_cubes), cube_depth(min(cube_width*rgen.rand_uniform(0.8, 1.2), min(1.2f*target_width, max_depth))); // not quite square
 	float const trashcan_z1(zval + 1.1*get_flooring_thick()); // slightly above the flooring/rug to avoid z-fighting
-	bool const add_middle_col(rwidth > 4.0*cube_depth + 2.0*doorway_width); // enough to fit 4 rows of cubes and 2 hallways in between
+	// enough to fit 4 rows of cubes and 2 hallways in between, or 3 rows and 1 hallway for open space
+	bool const add_middle_col(rwidth > (is_open_space ? (3.0*cube_depth + doorway_width) : (4.0*cube_depth + 2.0*doorway_width)));
+	bool const middle_single_side(is_open_space && add_middle_col && rwidth < 4.0*cube_depth + doorway_width); // 3 rows total
+	bool const skip_middle_dir(middle_single_side ? (room.get_center_dim(!long_dim) < part.get_center_dim(!long_dim)) : 0);
+	bool const skip_middle_end_cubes(!is_open_space || middle_single_side); // needed for zombie path finding
 	uint16_t const bldg_id(uint16_t(mat_ix + interior->rooms.size())); // some value that's per-building
-	cube_t const &part(get_part_for_room(room));
 	vect_room_object_t &objs(interior->room_geom->objs);
 	bool const has_office_chair(building_obj_model_loader.is_model_valid(OBJ_MODEL_OFFICE_CHAIR));
 	bool const has_monitor     (building_obj_model_loader.is_model_valid(OBJ_MODEL_TV));
@@ -853,18 +857,25 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 		c.d[long_dim][1] = hi_pos;
 
 		for (unsigned is_middle = 0; is_middle < (add_middle_col ? 2U : 1U); ++is_middle) {
-			if (is_middle && !is_open_space && (n == 0 || n+1 == num_cubes)) continue; // skip end rows for middle section to allow for walking space if not open
+			if (is_middle && skip_middle_end_cubes && (n == 0 || n+1 == num_cubes)) continue; // skip end rows for middle section to allow for walking space
+			bool const swap_dir(is_open_space && add_middle_col); // cubicles open to outside hallways
 
-			for (unsigned dir = 0; dir < 2; ++dir) {
-				float const wall_pos(is_middle ? midpoint : room_bounds.d[!long_dim][dir]), dir_sign(dir ? -1.0 : 1.0);
-				c.d[!long_dim][ dir] = wall_pos;
-				c.d[!long_dim][!dir] = wall_pos + dir_sign*cube_depth;
+			for (unsigned rdir = 0; rdir < 2; ++rdir) {
+				// normal: cube against each wall facing room center; center row is a pair of back-to back cubes facing outward
+				// open space with middle row has edge cubes facing out and inner cubes facing the room center
+				bool const skip_if_middle(middle_single_side && bool(rdir) == skip_middle_dir);
+				if (skip_if_middle && is_middle) continue;
+				float const room_edge(room_bounds.d[!long_dim][rdir]), dir_sign(rdir ? -1.0 : 1.0);
+				float const wall_pos(is_middle ? (swap_dir ? (room_edge + dir_sign*cube_depth) : midpoint) : room_edge);
+				c.d[!long_dim][ rdir] = wall_pos;
+				c.d[!long_dim][!rdir] = wall_pos + dir_sign*cube_depth;
 				if (!blocker.is_all_zeros() && c.intersects(blocker)) continue;
+				bool const dir(bool(rdir) ^ (swap_dir && !is_middle && !skip_if_middle)); // swap dir for cubicle entrance outside of room for outer row if had adjacent inner/middle row
 				cube_t test_cube(c);
-				test_cube.d[!long_dim][!dir] += 1.1*dir_sign*front_clearance; // allow space for people to enter the cubicle
+				if (!swap_dir) {test_cube.d[!long_dim][!dir] += 1.1*dir_sign*front_clearance;} // allow space for people to enter the cubicle
 				// technically we should check for pillar coll if (num_sides > 4), but in all the cases I've seen the pillar is between rows of cubicles and looks okay
 				if (is_obj_placement_blocked(test_cube, room, 1)) continue; // inc_open_doors=1
-				bool const against_window(room.d[!long_dim][dir] == part.d[!long_dim][dir]);
+				bool const against_window(room.d[!long_dim][rdir] == part.d[!long_dim][rdir]);
 				unsigned const cubicle_obj_id(objs.size());
 				objs.emplace_back(c, TYPE_CUBICLE, room_id, !long_dim, dir, 0, tot_light_amt, ((against_window && !is_middle) ? SHAPE_SHORT : SHAPE_CUBE));
 				objs.back().obj_id = bldg_id;
@@ -929,7 +940,7 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 				} // for n
 				if (has_office_chair && (rgen.rand()&3)) { // add office chair 75% of the time
 					point center(c.get_cube_center());
-					center[!long_dim] += dir_sign*0.2*cube_depth;
+					center[!long_dim] += (dir ? -1.0 : 1.0)*0.2*cube_depth;
 					for (unsigned d = 0; d < 2; ++d) {center[d] += 0.15*chair_radius*rgen.signed_rand_float();} // slightly random XY position
 					center.z = zval;
 					cube_t const chair(get_cube_height_radius(center, chair_radius, chair_height));

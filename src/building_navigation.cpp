@@ -1064,6 +1064,7 @@ void building_t::build_nav_graph() const { // Note: does not depend on room geom
 				if (!has_open_floorplan && !room.maybe_connected_open_wall(room2)) continue; // not a connected room pair
 				cube_t conn_cube(c);
 				conn_cube.intersect_with_cube(room2);
+				// should this be reduced to a walkable subset of the shared open wall? needed for open room cubicles, but they may not have been placed yet
 				ng.connect_rooms(r, r2, -1, conn_cube);
 			}
 		}
