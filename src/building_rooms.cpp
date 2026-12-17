@@ -526,8 +526,9 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 			if (industrial_room) {light_z2 -= CEILING_BEAM_THICK*wall_thickness;} // on the underside of industrial ceiling beams
 			bool const maybe_office_bathroom(is_room_office_bathroom(*r, room_center.z, f));
 
+			if (init_rtype_f0 == RTYPE_OPEN_SPACE) {is_lit = 1;} // always lit
 			// motion detection lights for large office building office, mall bathrooms, and office bathrooms; limit to interior rooms to have lit rooms viewed through windows
-			if ((!is_house && has_pri_hall() && ((r->is_office && !has_window) || init_rtype_f0 == RTYPE_BATH)) || is_mall_bathroom || (maybe_office_bathroom && !is_parking())) {
+			else if ((!is_house && has_pri_hall() && ((r->is_office && !has_window) || init_rtype_f0 == RTYPE_BATH)) || is_mall_bathroom || (maybe_office_bathroom && !is_parking())) {
 				flags |= RO_FLAG_IS_ACTIVE;
 			}
 			else if (r->is_sec_bldg || is_secret) {is_lit = 0;} // garage, shed, and secret room lights start off
@@ -875,7 +876,7 @@ void building_t::gen_room_details(rand_gen_t &rgen, unsigned building_ix) {
 				is_jail = added_obj = no_whiteboard = no_plants = 1;
 			}
 			else if (init_rtype_f0 == RTYPE_OPEN_SPACE) {
-				added_obj = no_whiteboard = create_office_cubicles(rgen, *r, room_center.z, room_id, tot_light_amt);
+				added_obj = no_whiteboard = no_trashcan = create_office_cubicles(rgen, *r, room_center.z, room_id, tot_light_amt);
 			}
 			else if (!residential && f == 0) { // commercial building special pre-assigned first floor rooms; can be in a stacked part
 				if (init_rtype_f0 == RTYPE_UTILITY) {
@@ -4256,5 +4257,9 @@ bool room_t::maybe_connected_open_wall(room_t const &r) const {
 		}
 	}
 	return 0;
+}
+bool room_t::is_single_large_room() const {
+	// should open space count or not? seems to make little difference
+	return(is_parking() || is_backrooms() || is_retail() || is_mall() || is_industrial() || is_restaurant() || get_is_large() /*|| get_room_type(0) == RTYPE_OPEN_SPACE*/);
 }
 

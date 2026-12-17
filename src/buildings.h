@@ -705,6 +705,7 @@ struct room_t : public cube_t, public room_assignment_t { // size=56
 	void restore(room_assignment_t const &r) {*(room_assignment_t *)this = r;}
 	void mark_open_wall     (bool dim, bool dir) {open_wall_mask |= (1 << (2*dim + dir));}
 	void mark_open_wall_dim (bool dim          ) {open_wall_mask |= (1 << 2*dim) | (1 << (2*dim + 1));} // both dirs for this dim
+	void mark_open_wall_all (                  ) {open_wall_mask |= 15;} // all 4 sides
 	bool has_open_wall      (bool dim, bool dir) const {return (open_wall_mask & (1 << (2*dim + dir)));}
 	bool maybe_connected_open_wall(room_t const &r) const;
 	bool is_rtype_locked    (unsigned floor) const {return (rtype_locked & (1 << wrap_room_floor(floor)));}
@@ -726,7 +727,7 @@ struct room_t : public cube_t, public room_assignment_t { // size=56
 	bool is_bathroom_rtype   () const {return is_bathroom(get_room_type(0));}
 	bool is_industrial       () const {return (is_factory() || is_powergen() || is_warehouse());}
 	bool is_mall_or_store    () const {return (is_mall() || is_store());}
-	bool is_single_large_room() const {return(is_parking() || is_backrooms() || is_retail() || is_mall() || is_industrial() || is_restaurant() || get_is_large());}
+	bool is_single_large_room() const;
 	bool is_single_large_room_or_store() const {return (is_single_large_room() || is_store());}
 	bool is_secret_room      () const {return (is_ext_basement() && has_cut_wall() && !is_hallway);}
 	bool has_non_door_vis    () const {return (open_wall_mask || has_interior_window() || has_cut_wall());}

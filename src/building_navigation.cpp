@@ -936,7 +936,8 @@ public:
 				float const dist_through_cur(state[cur].g_score + p2p_dist_xy(node_pt, pt) + p2p_dist_xy(pt, next_pt));
 				float new_g_score(dist_through_cur);
 				// in the case of long hallways, the shortest path may pass between doors/adjacencies rather than through the center of the room/node,
-				// so we take that into account here by calculating the straight line path between room entrance and exit without going through the center
+				// so we take that into account here by calculating the straight line path between room entrance and exit without going through the center;
+				// however, this doesn't work for rooms such as open spaces that have no doors
 				point const &prev_edge_pt(state[cur].path_pt); // point in doorway, etc.
 				float const dist_without_last_seg(state[cur].g_score - p2p_dist_xy(node_pt, prev_edge_pt));
 				float const dist_door_to_door(dist_without_last_seg + p2p_dist_xy(pt, prev_edge_pt));
@@ -2029,7 +2030,7 @@ bool building_t::find_route_to_point(person_t &person, float radius, bool is_fir
 	else if (person.goal_type == GOAL_TYPE_PLAYER || person.goal_type == GOAL_TYPE_PLAYER_LAST_POS) {
 		//have_goal_pos = is_valid_ai_placement(person.target_pos, person.radius, 0, 1); // skip_nocoll=0, no_check_objs=1
 		room_t const &dest_room(get_room(loc2.room_ix));
-		have_goal_pos = (dest_room.is_hallway || dest_room.is_industrial());
+		have_goal_pos = (dest_room.is_hallway || dest_room.is_industrial() || dest_room.get_room_type(0) == RTYPE_OPEN_SPACE);
 	}
 	point const *const custom_dest(have_goal_pos ? &person.target_pos : nullptr);
 	

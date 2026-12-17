@@ -819,12 +819,19 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 	bool const long_dim(room.dx() < room.dy());
 	float const rlength(room_bounds.get_sz_dim(long_dim)), rwidth(room_bounds.get_sz_dim(!long_dim)), midpoint(room_bounds.get_center_dim(!long_dim));
 	if ((rwidth < 2.5*floor_spacing || rlength < 3.5*floor_spacing) && !is_open_space) return 0; // not large enough
-	float const front_clearance(get_min_front_clearance_inc_people());
+	float const front_clearance(get_min_front_clearance_inc_people()), doorway_width(get_doorway_width());
 	float const target_width(rgen.rand_uniform(0.8, 0.88)*floor_spacing), max_depth(0.5*(rwidth - 1.2*front_clearance)), cube_height(0.425*floor_spacing);
-	unsigned const num_cubes(floor(rlength/target_width)); // >= 3, but usually >= 4
+	unsigned num_cubes(floor(rlength/target_width)); // >= 3, but usually >= 4 except for open spaces
+	cube_t blocker;
+
+	if (is_open_space && num_cubes > 6) { // add a blocker in the center of the room to leave a gap for cubicles
+		blocker = room;
+		set_wall_width(blocker, room.get_center_dim(long_dim), 0.75*doorway_width, long_dim);
+		if (!(num_cubes & 1)) {--num_cubes;} // odd number of cubes so that gap is a single cube
+	}
 	float const cube_width(rlength/num_cubes), cube_depth(min(cube_width*rgen.rand_uniform(0.8, 1.2), min(1.2f*target_width, max_depth))); // not quite square
 	float const trashcan_z1(zval + 1.1*get_flooring_thick()); // slightly above the flooring/rug to avoid z-fighting
-	bool const add_middle_col(rwidth > 4.0*cube_depth + 2.0*get_doorway_width()); // enough to fit 4 rows of cubes and 2 hallways in between
+	bool const add_middle_col(rwidth > 4.0*cube_depth + 2.0*doorway_width); // enough to fit 4 rows of cubes and 2 hallways in between
 	uint16_t const bldg_id(uint16_t(mat_ix + interior->rooms.size())); // some value that's per-building
 	cube_t const &part(get_part_for_room(room));
 	vect_room_object_t &objs(interior->room_geom->objs);
@@ -846,12 +853,13 @@ bool building_t::create_office_cubicles(rand_gen_t rgen, room_t const &room, flo
 		c.d[long_dim][1] = hi_pos;
 
 		for (unsigned is_middle = 0; is_middle < (add_middle_col ? 2U : 1U); ++is_middle) {
-			if (is_middle && (n == 0 || n+1 == num_cubes)) continue; // skip end rows for middle section
+			if (is_middle && !is_open_space && (n == 0 || n+1 == num_cubes)) continue; // skip end rows for middle section to allow for walking space if not open
 
 			for (unsigned dir = 0; dir < 2; ++dir) {
 				float const wall_pos(is_middle ? midpoint : room_bounds.d[!long_dim][dir]), dir_sign(dir ? -1.0 : 1.0);
 				c.d[!long_dim][ dir] = wall_pos;
 				c.d[!long_dim][!dir] = wall_pos + dir_sign*cube_depth;
+				if (!blocker.is_all_zeros() && c.intersects(blocker)) continue;
 				cube_t test_cube(c);
 				test_cube.d[!long_dim][!dir] += 1.1*dir_sign*front_clearance; // allow space for people to enter the cubicle
 				// technically we should check for pillar coll if (num_sides > 4), but in all the cases I've seen the pillar is between rows of cubicles and looks okay

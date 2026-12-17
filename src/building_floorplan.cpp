@@ -516,8 +516,8 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 					float const hall_offset(room_len); // outer edge of hallway to building exterior on each end
 					bool const add_doors_to_main_wall(rgen.rand_bool());
 					unsigned const num_cent_rooms(num_rooms - 2); // skip the rooms on each side
-					unsigned const num_doors_inner_rooms(add_doors_to_main_wall ? 3U : 2U);
 					unsigned const bathroom_ix(rgen.rand_bool() ? 0 : num_cent_rooms-1); // place bathrooms on one of the end center rooms
+					unsigned const open_space_dir(is_office_bldg() ? rgen.rand_bool() : 2); // only office buildings (2 is neither dir)
 					interior->exclusion.reserve(6); // 2 sec hallways + 4 conn hallways
 
 					for (unsigned d = 0; d < 2; ++d) { // for each side of main hallway
@@ -527,14 +527,17 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 						float const hall_inner(hall_outer + dsign*sh_width), conn_hall_len(dsign*(hall_wall_pos[d] - hall_inner));
 						float const targ_side_room_split(hall_outer + 0.5f*dsign*(conn_hall_len + sh_width)); // split room halfway
 						float const side_room_split(shift_val_to_not_intersect_window(*p, targ_side_room_split, window_hspacing[min_dim], window_border, min_dim));
-						cube_t s_hall(*p), c_hall(*p);
+						bool const is_open_space(d == open_space_dir && conn_hall_len > 2.5*window_vspacing);
+						cube_t s_hall(*p), c_hall(*p); // {short hall, connector hall}
 						s_hall.d[ min_dim][ d] = hall_outer;
 						s_hall.d[ min_dim][!d] = hall_inner;
 						s_hall.d[!min_dim][ 0] = p->d[!min_dim][0] + hall_offset;
 						s_hall.d[!min_dim][ 1] = p->d[!min_dim][1] - hall_offset;
-						c_hall.d[ min_dim][ d] = hall_inner;
-						c_hall.d[ min_dim][!d] = hall_wall_pos[d];
+						c_hall.d[ min_dim][ d] = hall_inner; // outside dir adjacent to sec hallway
+						c_hall.d[ min_dim][!d] = hall_wall_pos[d]; // inside dir adjacen to pri hallway
+						unsigned const num_doors_inner_rooms(is_open_space ? 1 : (add_doors_to_main_wall ? 3U : 2U));
 						unsigned const num_lights(min(6U, max(2U, unsigned(0.5*s_hall.get_sz_dim(!min_dim)/s_hall.get_sz_dim(min_dim)))));
+						unsigned const sec_hall_rid(rooms.size());
 						add_room(s_hall, part_id, num_lights, 1, 0); // add sec hallway as room with several lights
 						rooms.back().mark_open_wall(min_dim, !d); // adjacent to connector hallways
 						interior->exclusion.push_back(s_hall); // excluded from placing stairs and elevators
@@ -556,16 +559,17 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 						float const span(rooms_range[1] - rooms_range[0]), cent_room_width(span/num_cent_rooms);
 						cube_t room_outer(*p), room_inner(*p);
 						room_outer.d[min_dim][!d] = hall_outer; // inside dir/outside of sec hallway; outside dir stays at exterior wall_edge
-						room_inner.d[min_dim][ d] = hall_inner; // outside dir adjacent to sec hallway
-						room_inner.d[min_dim][!d] = hall_wall_pos[d]; // inside dir adjacen to pri hallway
+						copy_dim(room_inner, c_hall, min_dim);
 						int shift_edges_mode[2] = {0,0}; // shift: 0=normal, 1=opposite, 2=none
+						unsigned conn_hall_rid[2]={};
 
 						for (unsigned e = 0; e < 2; ++e) { // outer rooms for each end of building in long dim
 							float const esign(e ? -1.0 : 1.0); // Note: offset_inner == (rooms_range[e] + esign*wall_half_thick)
 							float const other_edge(p->d[!min_dim][e]), offset_outer(s_hall.d[!min_dim][e]), offset_inner(offset_outer + esign*sh_width);
 							c_hall.d[!min_dim][ e] = offset_outer;
 							c_hall.d[!min_dim][!e] = offset_inner;
-							unsigned const num_lights2((c_hall.get_sz_dim(min_dim) > 0.25*s_hall.get_sz_dim(!min_dim)) ? 2 : 1); // 2 lights if it's long enough
+							unsigned const num_lights2((conn_hall_len > 0.25*s_hall.get_sz_dim(!min_dim)) ? 2 : 1); // 2 lights if it's long enough
+							conn_hall_rid[e] = rooms.size();
 							add_room(c_hall, part_id, num_lights2, 1, 0); // add conn hallway as room
 							rooms.back().mark_open_wall_dim(min_dim); // adjacent to primary and secondary hallway on each side
 							cube_t exclude(c_hall);
@@ -573,6 +577,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 							interior->exclusion.push_back(exclude); // excluded from placing stairs and elevators
 
 							for (unsigned side = 0; side < 2; ++side) { // add walls along connector hallway
+								if (is_open_space && bool(side) != e) continue; // no wall on inside adjacent to open space
 								cube_t conn_wall(c_hall);
 								clip_wall_to_ceil_floor(conn_wall, fc_thick);
 								set_wall_width(conn_wall, c_hall.d[!min_dim][side], wall_half_thick, !min_dim);
@@ -655,20 +660,23 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 								float const next_pos(shift_val_to_not_intersect_window(*p, room_pos, hspace, window_border, !min_dim, sem_hi)); // start_pos of next n
 								room_outer.d[!min_dim][0] = start_pos;
 								room_outer.d[!min_dim][1] = next_pos;
-								room_inner.d[!min_dim][0] = (is_first ? (rooms_range[0] + wall_half_thick) : start_pos); // first inner room is relative to the sec hallway
-								room_inner.d[!min_dim][1] = (is_last  ? (rooms_range[1] - wall_half_thick) : next_pos ); // last inner room is relative to sec hallway
 								add_room(room_outer, part_id, 1, 0, 1); // office
-								add_room(room_inner, part_id, 1, 0, 1); // office or bathroom
-								bool const is_bathroom(n == bathroom_ix);
 
-								if (is_bathroom) {rooms.back().assign_all_to(RTYPE_BATH);} // make it a bathroom (windowless)
-								else if (is_ground_floor) { // previous inner room room (windowless) for the ground floor
-									bool const next_to_br(n+1 == bathroom_ix || n == bathroom_ix+1);
-									(next_to_br ? utility_room_cands : special_room_cands).push_back(rooms.size() - 1); // utility rooms must be next to the bathroom
+								if (!is_open_space) { // inner rooms; open room is added as a single room outside the loop below
+									room_inner.d[!min_dim][0] = (is_first ? (rooms_range[0] + wall_half_thick) : start_pos); // first inner room is relative to the sec hallway
+									room_inner.d[!min_dim][1] = (is_last  ? (rooms_range[1] - wall_half_thick) : next_pos ); // last inner room is relative to sec hallway
+									add_room(room_inner, part_id, 1, 0, 1); // office or bathroom
+									// assign special type to inner room
+									bool const is_bathroom(n == bathroom_ix);
+									if      (is_bathroom) {rooms.back().assign_all_to(RTYPE_BATH);} // make it a bathroom (windowless)
+									else if (is_ground_floor) { // previous inner room room (windowless) for the ground floor
+										bool const next_to_br(n+1 == bathroom_ix || n == bathroom_ix+1);
+										(next_to_br ? utility_room_cands : special_room_cands).push_back(rooms.size() - 1); // utility rooms must be next to the bathroom
+									}
 								}
-								// add doors to 2-3 walls
+								// add doors to 1-3 walls
 								float door_pos(0.5f*(start_pos + next_pos)); // centered by default
-								cube_t *to_split[3] = {&long_swall, &short_swall, &main_wall}; // outer, inner, inner
+								cube_t *to_split[3] = {&long_swall, &short_swall, &main_wall}; // sec outer, sec inner, pri inner
 
 								for (unsigned k = 0; k < num_doors_inner_rooms; ++k) {
 									if (doors_in_corners) {
@@ -677,7 +685,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 									}
 									float const lo_pos(door_pos - doorway_hwidth), hi_pos(door_pos + doorway_hwidth);
 									insert_door_in_wall_and_add_seg(*to_split[k], lo_pos, hi_pos, !min_dim, (d^(k&1)), 1, is_bathroom);
-								}
+								} // for k
 							}
 							// add walls separating rooms
 							cube_t wall_outer(room_outer);
@@ -686,16 +694,26 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 							set_wall_width(wall_outer, start_pos, wall_half_thick, !min_dim);
 							room_walls.push_back(wall_outer);
 
-							if (n > 0 && n < num_cent_rooms) { // can skip end walls adjacent to conn hallways
+							if (n > 0 && n < num_cent_rooms && !is_open_space) { // can skip end walls adjacent to conn hallways
 								cube_t wall_inner(room_inner);
 								clip_wall_to_ceil_floor(wall_inner, fc_thick);
 								set_wall_width(wall_inner, start_pos, wall_half_thick, !min_dim);
 								room_walls.push_back(wall_inner);
 							}
 						} // for n
-						hall_walls.push_back(main_wall  );
-						hall_walls.push_back(long_swall ); // add remaining wall segment
-						hall_walls.push_back(short_swall); // add remaining wall segment
+						if (is_open_space) {
+							for (unsigned e = 0; e < 2; ++e) {room_inner.d[!min_dim][e] = rooms_range[e];} // fit between connector hallways
+							add_room(room_inner, part_id, 1, 0, 1); // inside open space office
+							rooms.back().assign_all_to(RTYPE_OPEN_SPACE);
+							rooms.back().mark_open_wall_all();
+							rooms[sec_hall_rid].mark_open_wall(min_dim, !d);
+							for (unsigned e = 0; e < 2; ++e) {rooms[conn_hall_rid[e]].mark_open_wall(!min_dim, !e);}
+						}
+						else {
+							hall_walls.push_back(main_wall  ); // side of pri hallway
+							hall_walls.push_back(short_swall); // add remaining wall segment for inside of sec hallway
+						}
+						hall_walls.push_back(long_swall ); // add remaining wall segment for outside of sec hallway
 					} // for d
 				} // end ring hallways
 
@@ -727,7 +745,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 						float hall_start_pos(shift_val_to_not_intersect_window(*p, wall_pos,            hspace, window_border, !min_dim));
 						float hall_end_pos  (shift_val_to_not_intersect_window(*p, target_hall_end_pos, hspace, window_border, !min_dim));
 						float sec_hall_width(hall_end_pos - hall_start_pos);
-						bool const div_room(i > 0 && i < num_sec_halls), add_sec_hall(i < num_sec_halls);
+						bool const is_interior_room(i > 0 && i < num_sec_halls), div_room(is_interior_room), add_sec_hall(i < num_sec_halls);
 
 						// handle hallways that are too wide or too narrow; do narrow check last because it's more important
 						if (add_sec_hall && sec_hall_width > max_hall_width) { // hall is too wide, try shifting start pos
@@ -920,7 +938,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 			}
 			if (is_hospital()) {add_hospital_bathrooms(rooms_start, rgen);}
 			add_room(hall, part_id, 3, 1, 0); // add primary hallway as room with 3+ lights
-			if (has_sec_hallways) {rooms.back().mark_open_wall_dim(min_dim);} // flag primary hallway as open on sides if there are secondary hallways
+			if (has_sec_hallways) {rooms.back().mark_open_wall_dim(min_dim);} // flag primary hallway as open on sides if there are secondary hallways; applies to open rooms as well
 			if (is_ground_floor || pri_hall.is_all_zeros()) {pri_hall = hall;} // assign to primary hallway if on first floor and hasn't yet been assigned
 			no_split_walls_this_part = 1;
 		} // end use_hallway
