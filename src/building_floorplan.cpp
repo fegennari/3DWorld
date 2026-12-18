@@ -577,7 +577,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 							interior->exclusion.push_back(exclude); // excluded from placing stairs and elevators
 
 							for (unsigned side = 0; side < 2; ++side) { // add walls along connector hallway
-								if (is_open_space && bool(side) != e) continue; // no wall on inside adjacent to open space
+								if (is_open_space && side != e) continue; // no wall on inside adjacent to open space
 								cube_t conn_wall(c_hall);
 								clip_wall_to_ceil_floor(conn_wall, fc_thick);
 								set_wall_width(conn_wall, c_hall.d[!min_dim][side], wall_half_thick, !min_dim);
@@ -661,14 +661,14 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 								room_outer.d[!min_dim][0] = start_pos;
 								room_outer.d[!min_dim][1] = next_pos;
 								add_room(room_outer, part_id, 1, 0, 1); // office
+								bool const make_bathroom(n == bathroom_ix);
 
 								if (!is_open_space) { // inner rooms; open room is added as a single room outside the loop below
 									room_inner.d[!min_dim][0] = (is_first ? (rooms_range[0] + wall_half_thick) : start_pos); // first inner room is relative to the sec hallway
 									room_inner.d[!min_dim][1] = (is_last  ? (rooms_range[1] - wall_half_thick) : next_pos ); // last inner room is relative to sec hallway
 									add_room(room_inner, part_id, 1, 0, 1); // office or bathroom
 									// assign special type to inner room
-									bool const is_bathroom(n == bathroom_ix);
-									if      (is_bathroom) {rooms.back().assign_all_to(RTYPE_BATH);} // make it a bathroom (windowless)
+									if      (make_bathroom) {rooms.back().assign_all_to(RTYPE_BATH);} // make it a bathroom (windowless)
 									else if (is_ground_floor) { // previous inner room room (windowless) for the ground floor
 										bool const next_to_br(n+1 == bathroom_ix || n == bathroom_ix+1);
 										(next_to_br ? utility_room_cands : special_room_cands).push_back(rooms.size() - 1); // utility rooms must be next to the bathroom
@@ -684,7 +684,7 @@ void building_t::gen_interior_int(rand_gen_t &rgen, unsigned gen_index, bool has
 										door_pos = (door_side ? (room.d[!min_dim][1] - door_to_wall_dist) : (room.d[!min_dim][0] + door_to_wall_dist));
 									}
 									float const lo_pos(door_pos - doorway_hwidth), hi_pos(door_pos + doorway_hwidth);
-									insert_door_in_wall_and_add_seg(*to_split[k], lo_pos, hi_pos, !min_dim, (d^(k&1)), 1, is_bathroom);
+									insert_door_in_wall_and_add_seg(*to_split[k], lo_pos, hi_pos, !min_dim, (d^(k&1)), 1, make_bathroom);
 								} // for k
 							}
 							// add walls separating rooms
