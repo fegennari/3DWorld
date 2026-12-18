@@ -2237,3 +2237,33 @@ void register_fly_attract(bool no_msg) {
 	}
 }
 
+
+// *** Ant Trails ***
+
+void building_t::add_ant_trail_to(point const &pos) {
+	assert(has_room_geom());
+	int const room_id(get_room_containing_pt(pos));
+	if (room_id < 0) return; // error?
+	room_t const &room(get_room(room_id));
+	if (room.interior && room.z1() >= ground_floor_z1) return; // no exterior wall
+	//cube_t const &part(get_part_for_room(room));
+	// find closest exterior wall to room
+
+	for (unsigned dim = 0; dim < 2; ++dim) {
+		for (unsigned dir = 0; dir < 2; ++dir) {
+			if (classify_room_wall(room, pos.z, dim, dir, 0) != ROOM_WALL_EXT) continue; // not exterior wall
+			// TODO
+		} // for dir
+	} // for dim
+	// TODO
+	//interior->room_geom->ant_trails
+}
+
+void building_t::update_ant_trails() {
+	if (!has_room_geom() || interior->room_geom->ant_trails.empty()) return;
+	//float const timestep(min(fticks, 4.0f)); // clamp fticks to 100ms
+
+	for (ant_trail_t &t : interior->room_geom->ant_trails) {
+		// TODO
+	}
+}

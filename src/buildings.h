@@ -776,6 +776,10 @@ struct particle_source_t {
 	particle_source_t(point const &p, vector3d const v, float radius_, int pid_=-1) : pos(p), velocity(v), radius(radius_), pid(pid_) {}
 };
 
+struct ant_trail_t {
+	point start, end;
+};
+
 struct punching_bag_t {
 	unsigned obj_ix;
 	vector3d dir=-plus_z, last_dir=-plus_z; // pointing down from the anchor
@@ -819,6 +823,7 @@ struct building_room_geom_t {
 	vector<particle_source_t> steam_emitters;
 	vector<punching_bag_t> punching_bags;
 	vector<crack_cluster_t> crack_clusters;
+	vector<ant_trail_t> ant_trails;
 	vect_rat_t    rats, sewer_rats, pet_rats;
 	vect_spider_t spiders, sewer_spiders;
 	vect_snake_t  snakes, pet_snakes;
@@ -2253,6 +2258,8 @@ public:
 	void update_pet_snakes   (point const &camera_bs, unsigned building_ix);
 	void update_pet_birds    (point const &camera_bs, unsigned building_ix);
 	void update_insects      (point const &camera_bs, unsigned building_ix);
+	void update_ant_trails();
+	void add_ant_trail_to(point const &pos);
 	void shoot_gun_at_animals(point const &p1, point const &p2);
 	void kill_animals_in_area(cube_t const &area);
 	void get_objs_at_or_below_ground_floor(vect_room_object_t &ret, bool for_spider) const;

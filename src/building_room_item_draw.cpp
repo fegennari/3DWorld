@@ -2453,6 +2453,10 @@ void building_room_geom_t::draw(brg_batch_draw_t *bbd, shader_t &s, shader_t &am
 	if (player_in_building && !shadow_only) { // ideally should be drawn after all buildings, but the shaders won't be setup correctly
 		if (!building.is_heavy_industrial()) {particle_manager.draw(s, xlate);} // factory/powerplant smoke is drawn later
 		fire_manager.draw(s, xlate);
+
+		for (ant_trail_t const &t : ant_trails) {
+			// TODO: draw
+		}
 	}
 	if (!shadow_only) { // draw last; not shadow casters
 		// for shower glass, interior windows, etc.; always use bbd so that these are drawn after people
