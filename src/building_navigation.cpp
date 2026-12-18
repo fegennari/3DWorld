@@ -923,30 +923,33 @@ public:
 			for (auto i = cur_node.conn_rooms.begin(); i != cur_node.conn_rooms.end(); ++i) {
 				assert(i->ix < nodes.size());
 				if (closed[i->ix]) continue; // already closed (duplicate)
-				bool const is_goal(i->ix == room2);
+				bool const is_start(cur == room1), is_goal(i->ix == room2);
 				node_t const &conn_node(get_node(i->ix)); // connected room, stairs, or ramp
 				if (conn_node.is_vert_conn() && !use_stairs && !is_goal)                continue; // skip stairs/ramp in this mode
 				if (!can_use_conn(*i, *building.interior, cur_pt.z, has_key, cur))      continue; // blocked by closed or locked door; must do this check before setting open state
 				if (cur_pt.z < conn_node.bcube.z1() || cur_pt.z > conn_node.bcube.z2()) continue; // room doesn't cover this zval range
-				point const node_pt((cur == room1) ? cur_pt   : cur_node .get_center(cur_pt.z));
-				point const next_pt(is_goal        ? dest_pos : conn_node.get_center(cur_pt.z));
+				point const node_pt(is_start ? cur_pt   : cur_node .get_center(cur_pt.z));
+				point const next_pt(is_goal  ? dest_pos : conn_node.get_center(cur_pt.z));
 				// Note: in the case of split rooms such as prison visitation rooms, this conn may not be reachable from the previous one, but there's no easy to account for this
 				a_star_node_state_t &sn(state[i->ix]);
-				vector2d const &pt(i->pt[up_or_down]); // point in doorway, etc.
+				vector2d const &pt(i->pt[up_or_down]); // point in doorway, center of open wall, etc.
 				float const dist_through_cur(state[cur].g_score + p2p_dist_xy(node_pt, pt) + p2p_dist_xy(pt, next_pt));
 				float new_g_score(dist_through_cur);
-				// in the case of long hallways, the shortest path may pass between doors/adjacencies rather than through the center of the room/node,
-				// so we take that into account here by calculating the straight line path between room entrance and exit without going through the center;
-				// however, this doesn't work for rooms such as open spaces that have no doors
-				point const &prev_edge_pt(state[cur].path_pt); // point in doorway, etc.
-				float const dist_without_last_seg(state[cur].g_score - p2p_dist_xy(node_pt, prev_edge_pt));
-				float const dist_door_to_door(dist_without_last_seg + p2p_dist_xy(pt, prev_edge_pt));
-				min_eq(new_g_score, dist_door_to_door); // dist_door_to_door is always smaller?
+
+				if (!is_start) { // only applies if we're crossing through room cur, not starting in it
+					// in the case of long hallways, the shortest path may pass between doors/adjacencies rather than through the center of the room/node,
+					// so we take that into account here by calculating the straight line path between room entrance and exit without going through the center;
+					// however, this doesn't work for rooms such as open spaces that have no doors
+					point const &prev_edge_pt(state[cur].path_pt); // point in doorway, etc.
+					float const dist_without_last_seg(state[cur].g_score - p2p_dist_xy(node_pt, prev_edge_pt));
+					float const dist_door_to_door(dist_without_last_seg  + p2p_dist_xy(pt, prev_edge_pt));
+					min_eq(new_g_score, dist_door_to_door); // dist_door_to_door is always smaller?
+				}
 				if (!open[i->ix]) {open[i->ix] = 1;}
 				else if (new_g_score >= sn.g_score) continue; // not better
 				sn.came_from_ix = cur;
 				sn.path_pt.assign(pt.x, pt.y, cur_pt.z);
-				reached_goal |= is_goal; // Note: can't call reconstruct_path() until the iteration is done in case there's a second door that's closer
+				reached_goal |= is_goal; // Note: can't call reconstruct_path() until the iteration is done in case there's a second path that's closer
 				sn.g_score = new_g_score;
 				sn.f_score = sn.g_score + p2p_dist_xy(next_pt, dest_pos);
 				open_queue.push(make_pair(-sn.f_score, i->ix));
