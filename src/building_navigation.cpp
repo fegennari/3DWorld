@@ -914,11 +914,14 @@ public:
 
 		while (!open_queue.empty()) {
 			unsigned const cur(open_queue.top().second);
+
+			if (cur == room2) { // done, reconstruct path (in reverse)
+				return reconstruct_path(state, avoid, building, cur_pt, radius, room2, room1, ped_ix, is_first_path, up_or_down, ped_rseed, custom_dest, req_custom_dest, path);
+			}
 			open_queue.pop();
 			node_t const &cur_node(get_node(cur));
 			closed[cur] = 1;
 			open  [cur] = 0;
-			bool reached_goal(0);
 
 			for (auto i = cur_node.conn_rooms.begin(); i != cur_node.conn_rooms.end(); ++i) {
 				assert(i->ix < nodes.size());
@@ -949,14 +952,10 @@ public:
 				else if (new_g_score >= sn.g_score) continue; // not better
 				sn.came_from_ix = cur;
 				sn.path_pt.assign(pt.x, pt.y, cur_pt.z);
-				reached_goal |= is_goal; // Note: can't call reconstruct_path() until the iteration is done in case there's a second path that's closer
 				sn.g_score = new_g_score;
 				sn.f_score = sn.g_score + p2p_dist_xy(next_pt, dest_pos);
 				open_queue.push(make_pair(-sn.f_score, i->ix));
 			} // for i
-			if (reached_goal) { // done, reconstruct path (in reverse)
-				return reconstruct_path(state, avoid, building, cur_pt, radius, room2, room1, ped_ix, is_first_path, up_or_down, ped_rseed, custom_dest, req_custom_dest, path);
-			}
 		} // end while()
 		return 0; // failed - no path from room1 to room2
 	}
