@@ -5982,7 +5982,7 @@ void building_room_geom_t::add_cubicle(room_object_t const &c, float tscale) {
 	for (unsigned d = 0; d < 2; ++d) {mat.add_cube_to_verts(fronts[d], color, tex_origin, front_skip_mask);}
 	mat.add_cube_to_verts(back, color, tex_origin, EF_Z12);
 	// black edges on walls
-	rgeom_mat_t &edge_mat(get_untextured_material(0)); // unshadowed
+	rgeom_mat_t &edge_mat(get_untextured_material(1)); // shadowed, otherwise light can leak between the walls
 	unsigned const side_edge_skip_mask (~(EF_Z2 | ((c.shape == SHAPE_SHORT) ? ~get_face_mask(c.dim, c.dir) : 0)));
 	unsigned const front_edge_skip_mask(~(EF_Z2 | get_skip_mask_for_xy(!c.dim)));
 	colorRGBA const edge_color(apply_light_color(c, BKGRAY));
