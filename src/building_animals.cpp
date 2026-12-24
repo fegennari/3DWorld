@@ -72,6 +72,7 @@ void building_t::update_animals(point const &camera_bs, unsigned building_ix) {
 	update_pet_snakes   (camera_bs, building_ix);
 	update_pet_birds    (camera_bs, building_ix);
 	update_insects      (camera_bs, building_ix);
+	update_ant_trails();
 	interior->room_geom->last_animal_update_frame = frame_counter;
 }
 
@@ -2240,30 +2241,41 @@ void register_fly_attract(bool no_msg) {
 
 // *** Ant Trails ***
 
-void building_t::add_ant_trail_to(point const &pos) {
+void building_t::add_ant_trail_to(point const &pos, rand_gen_t &rgen) {
 	assert(has_room_geom());
 	int const room_id(get_room_containing_pt(pos));
+	cout << TXTS(pos) << TXT(room_id) << endl; // TESTING
 	if (room_id < 0) return; // error?
 	room_t const &room(get_room(room_id));
 	if (room.interior && room.z1() >= ground_floor_z1) return; // no exterior wall
+	cube_t const room_area(get_room_wall_bounds(room));
 	//cube_t const &part(get_part_for_room(room));
 	// find closest exterior wall to room
+	bool dim(0), dir(0);
+	float dmin(0.0);
 
-	for (unsigned dim = 0; dim < 2; ++dim) {
-		for (unsigned dir = 0; dir < 2; ++dir) {
-			if (classify_room_wall(room, pos.z, dim, dir, 0) != ROOM_WALL_EXT) continue; // not exterior wall
-			// TODO
+	for (unsigned d = 0; d < 2; ++d) {
+		for (unsigned e = 0; e < 2; ++e) {
+			if (classify_room_wall(room, pos.z, d, e, 0) != ROOM_WALL_EXT) continue; // not exterior wall; could also use part for this room
+			float const dist(fabs(pos[d] - room_area.d[d][e]));
+			if (dmin == 0.0 || dist < dmin) {dmin = dist; dim = d; dir = e;} // ignore dist <= 0.0 (outside/on room bounds)
 		} // for dir
 	} // for dim
-	// TODO
-	//interior->room_geom->ant_trails
+	if (dmin == 0.0) return; // not interior to room
+	float const radius(get_trim_thickness()*rgen.rand_uniform(1.0, 2.0));
+	point start(pos); // copy zval
+	start[ dim] = room_area.d[dim][dir]; // ends at room wall
+	start[!dim] = rgen.rand_uniform(room_area.d[!dim][0], room_area.d[!dim][1]); // random point along exterior wall
+	interior->room_geom->ant_trails.emplace_back(start, pos, radius);
 }
 
 void building_t::update_ant_trails() {
 	if (!has_room_geom() || interior->room_geom->ant_trails.empty()) return;
-	//float const timestep(min(fticks, 4.0f)); // clamp fticks to 100ms
+	float const timestep(min(fticks, 4.0f)/TICKS_PER_SECOND); // clamp fticks to 100ms
 
 	for (ant_trail_t &t : interior->room_geom->ant_trails) {
-		// TODO
+		t.tex_off += 0.2*timestep;
+		if (t.tex_off > 1.0) {t.tex_off -= 1.0;} // keep in [0,1] range
+		if (t.density < 1.0) {t.density = min((t.density + 0.1f*timestep), 1.0f);}
 	}
 }

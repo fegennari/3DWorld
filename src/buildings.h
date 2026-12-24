@@ -778,6 +778,8 @@ struct particle_source_t {
 
 struct ant_trail_t {
 	point start, end;
+	float radius, density=0.0, speed=1.0, tex_off=0.0;
+	ant_trail_t(point const &s, point const &e, float r, float d=1.0) : start(s), end(e), radius(r), density(d) {assert(radius > 0.0);}
 };
 
 struct punching_bag_t {
@@ -1183,7 +1185,8 @@ private:
 	void add_door_handle(door_t const &door, door_rotation_t const &drot, colorRGBA const &color, bool residential);
 	void add_metal_door(door_t const &D, building_t const &building, door_rotation_t &drot);
 	void maybe_add_door_sign(door_t const &door, door_rotation_t const &drot);
-	void draw_and_update_lava(building_t const &building, point const camera_bs, shader_t &s);
+	void draw_ant_trails(point const &camera_bs, shader_t &s) const;
+	void draw_and_update_lava(building_t const &building, point const &camera_bs, shader_t &s);
 	static void add_closet_objects(room_object_t const &c, vect_room_object_t &objects, bool no_models);
 	static void get_shelf_objects(room_object_t const &c_in, cube_t const shelves[MAX_SHELVES], unsigned num_shelves, vect_room_object_t &objects, bool add_models_mode=0);
 public:
@@ -2259,7 +2262,8 @@ public:
 	void update_pet_birds    (point const &camera_bs, unsigned building_ix);
 	void update_insects      (point const &camera_bs, unsigned building_ix);
 	void update_ant_trails();
-	void add_ant_trail_to(point const &pos);
+	void add_ant_trail_to(point const &pos, rand_gen_t &rgen);
+	void add_ant_trail_to_obj(cube_t const &c, rand_gen_t &rgen) {add_ant_trail_to(point(c.xc(), c.yc(), (c.z1() + get_rug_thickness())), rgen);}
 	void shoot_gun_at_animals(point const &p1, point const &p2);
 	void kill_animals_in_area(cube_t const &area);
 	void get_objs_at_or_below_ground_floor(vect_room_object_t &ret, bool for_spider) const;

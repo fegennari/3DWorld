@@ -2453,10 +2453,7 @@ void building_room_geom_t::draw(brg_batch_draw_t *bbd, shader_t &s, shader_t &am
 	if (player_in_building && !shadow_only) { // ideally should be drawn after all buildings, but the shaders won't be setup correctly
 		if (!building.is_heavy_industrial()) {particle_manager.draw(s, xlate);} // factory/powerplant smoke is drawn later
 		fire_manager.draw(s, xlate);
-
-		for (ant_trail_t const &t : ant_trails) {
-			// TODO: draw
-		}
+		if (!ant_trails.empty()) {draw_ant_trails(camera_bs, s);}
 	}
 	if (!shadow_only) { // draw last; not shadow casters
 		// for shower glass, interior windows, etc.; always use bbd so that these are drawn after people
@@ -2471,7 +2468,23 @@ void building_room_geom_t::draw(brg_batch_draw_t *bbd, shader_t &s, shader_t &am
 	draw_bcube_xlate = zero_vector;
 }
 
-void building_room_geom_t::draw_and_update_lava(building_t const &building, point const camera_bs, shader_t &s) {
+void building_room_geom_t::draw_ant_trails(point const &camera_bs, shader_t &s) const {
+	quad_batch_draw qbd;
+	select_texture(RAINDROP_TEX);
+
+	for (ant_trail_t const &t : ant_trails) {
+		assert(t.start.z == t.end.z); // must be horizontal
+		if (camera_bs.z < t.start.z) continue; // not visible above the camera
+		float const len(p2p_dist_xy(t.end, t.start)), ar(len/(2.0*t.radius));
+		vector3d const dir((t.end - t.start).get_norm()), delta(t.radius*cross_product(dir, plus_z));
+		point const pts[4] = {(t.start - delta), (t.start + delta), (t.end + delta), (t.end - delta)};
+		tex_range_t tr(0.0, ar*t.tex_off, 1.0, ar*(t.tex_off + 1.0));
+		qbd.add_quad_pts(pts, BLACK, plus_z, tr);
+	} // for t
+	qbd.draw();
+}
+
+void building_room_geom_t::draw_and_update_lava(building_t const &building, point const &camera_bs, shader_t &s) {
 	if (get_lava_lifetime() == 0.0) return; // no lava
 	unsigned const floor_ix(building.get_floor_for_zval(camera_bs.z)); // lava lamps are only in houses, so we don't need to deal with variable floor spacing (malls, factories, etc.)
 	float const floor_spacing(building.get_window_vspace()), lava_z1(building.get_bcube_z1_inc_ext_basement() + floor_ix*floor_spacing);
