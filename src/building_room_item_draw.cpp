@@ -2471,18 +2471,23 @@ void building_room_geom_t::draw(brg_batch_draw_t *bbd, shader_t &s, shader_t &am
 
 void building_room_geom_t::draw_ant_trails(point const &camera_bs, shader_t &s) const {
 	quad_batch_draw qbd;
-	select_texture(RAINDROP_TEX);
+	select_texture(get_texture_by_name("insect_spots.png", 0, 0, 1, 0.0, 1, 1, 4)); // ncolors=4
+	enable_blend();
+	glDepthMask(GL_FALSE);
 
 	for (ant_trail_t const &t : ant_trails) {
 		assert(t.start.z == t.end.z); // must be horizontal
 		if (camera_bs.z < t.start.z) continue; // not visible above the camera
-		float const len(p2p_dist_xy(t.end, t.start)), ar(len/(2.0*t.radius));
+		float const len(p2p_dist_xy(t.end, t.start)), ar(0.012*len/t.radius); // stretched
 		vector3d const dir((t.end - t.start).get_norm()), delta(t.radius*cross_product(dir, plus_z));
-		point const pts[4] = {(t.start - delta), (t.start + delta), (t.end + delta), (t.end - delta)};
-		tex_range_t tr(0.0, ar*t.tex_off, 1.0, ar*(t.tex_off + 1.0));
-		qbd.add_quad_pts(pts, BLACK, plus_z, tr);
+		// TODO: 2 rows moving in opposite directions
+		point const pts[4] = {(t.start - delta), (t.end - delta), (t.end + delta), (t.start + delta)};
+		tex_range_t tr(ar*t.tex_off, 0.0, ar*(t.tex_off + 1.0), 0.12); // 1/8 the texture
+		qbd.add_quad_pts(pts, WHITE, plus_z, tr);
 	} // for t
 	qbd.draw();
+	disable_blend();
+	glDepthMask(GL_TRUE);
 }
 
 void building_room_geom_t::draw_and_update_lava(building_t const &building, point const &camera_bs, shader_t &s) {

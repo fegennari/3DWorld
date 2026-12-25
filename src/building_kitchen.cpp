@@ -403,6 +403,7 @@ void building_t::add_banana_peel_on_floor(rand_gen_t &rgen, room_t const &room, 
 		c.z2() += height;
 		if (overlaps_other_room_obj(c, objs_start) || is_obj_placement_blocked(c, room, 1)) continue; // bad placement
 		interior->room_geom->objs.emplace_back(c, TYPE_BAN_PEEL, room_id, dim, dir, RO_FLAG_RAND_ROT, tot_light_amt);
+		add_ant_trail_to_obj(c, rgen);
 		break; // done
 	} // for n
 }

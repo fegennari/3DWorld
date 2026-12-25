@@ -2244,7 +2244,6 @@ void register_fly_attract(bool no_msg) {
 void building_t::add_ant_trail_to(point const &pos, rand_gen_t &rgen) {
 	assert(has_room_geom());
 	int const room_id(get_room_containing_pt(pos));
-	cout << TXTS(pos) << TXT(room_id) << endl; // TESTING
 	if (room_id < 0) return; // error?
 	room_t const &room(get_room(room_id));
 	if (room.interior && room.z1() >= ground_floor_z1) return; // no exterior wall
@@ -2262,7 +2261,7 @@ void building_t::add_ant_trail_to(point const &pos, rand_gen_t &rgen) {
 		} // for dir
 	} // for dim
 	if (dmin == 0.0) return; // not interior to room
-	float const radius(get_trim_thickness()*rgen.rand_uniform(1.0, 2.0));
+	float const radius(get_trim_thickness()*rgen.rand_uniform(0.5, 1.0));
 	point start(pos); // copy zval
 	start[ dim] = room_area.d[dim][dir]; // ends at room wall
 	start[!dim] = rgen.rand_uniform(room_area.d[!dim][0], room_area.d[!dim][1]); // random point along exterior wall
@@ -2274,7 +2273,7 @@ void building_t::update_ant_trails() {
 	float const timestep(min(fticks, 4.0f)/TICKS_PER_SECOND); // clamp fticks to 100ms
 
 	for (ant_trail_t &t : interior->room_geom->ant_trails) {
-		t.tex_off += 0.2*timestep;
+		t.tex_off += 0.008*timestep;
 		if (t.tex_off > 1.0) {t.tex_off -= 1.0;} // keep in [0,1] range
 		if (t.density < 1.0) {t.density = min((t.density + 0.1f*timestep), 1.0f);}
 	}
