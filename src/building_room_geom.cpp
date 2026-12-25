@@ -5709,6 +5709,11 @@ void building_room_geom_t::add_server(room_object_t const &c) {
 	add_obj_with_front_texture(c, "interiors/server_rack.png", color, 1, 0.0, 0.0, 0.0, extra_skip_faces); // small=1; not metal
 }
 
+void building_room_geom_t::add_centrifuge(room_object_t const &c) {
+	get_untextured_material(1, 0, 1).add_cube_to_verts_untextured(c, apply_light_color(c), EF_Z1); // shadowed, small
+	// TODO: add central circular spinning part with test tubes of blood that the player can remove
+}
+
 void get_pool_ball_rot_matrix(room_object_t const &c, xform_matrix &rot_matrix) {
 	rand_gen_t rgen(c.create_rgen());
 	rot_matrix  = get_rotation_matrix(plus_x, TWO_PI*rgen.rand_float()); // random rotation about the numbered face

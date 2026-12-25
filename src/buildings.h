@@ -961,6 +961,7 @@ struct building_room_geom_t {
 	void add_water_heater(room_object_t const &c);
 	void add_furnace(room_object_t const &c);
 	void add_server(room_object_t const &c);
+	void add_centrifuge(room_object_t const &c);
 	void add_pool_ball(room_object_t const &c);
 	void add_pool_cue (room_object_t const &c);
 	void add_wall_mount(room_object_t const &c);

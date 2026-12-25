@@ -725,6 +725,13 @@ bool building_t::add_lab_room_objs(rand_gen_t rgen, room_t &room, float zval, un
 			float const dp_height(0.55*0.5*building_obj_model_loader.get_model(model_id).scale); // smaller version
 			place_model_along_wall(model_id, TYPE_KITCH_APP, room, dp_height, rgen, table.z2(), room_id, tot_light_amt, table, table_obj_ix+1, 0.0, model_orient);
 		}
+		if (rgen.rand_float() < 0.75) { // add centrifuge
+			float const cf_radius(0.5*min(table.dx(), table.dy())*rgen.rand_uniform(0.4, 0.45)); // a bit less than half the table depth, square
+			float const cf_height(cf_radius*rgen.rand_uniform(1.0, 1.5));
+			cube_t const cf(place_cylin_object(rgen, table, cf_radius, cf_height, 1.25*cf_radius));
+			if (!overlaps_other_room_obj(cf, table_obj_ix+1, 1)) {objs.emplace_back(cf, TYPE_CENTRIFUGE, room_id, table_dim, !table_dir, 0, tot_light_amt);}
+		}
+		// add test tubes
 		add_test_tubes_to_surface(rgen, room_id, tot_light_amt, table_obj_ix); // placeholder
 		// add more lab table items?
 		blockers.clear(); // not needed for chairs below
