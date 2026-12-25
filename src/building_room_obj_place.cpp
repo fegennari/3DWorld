@@ -2890,7 +2890,7 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 	if (add_papers) { // add sheets of paper on the floor
 		// similar to add_papers_to_surface()
 		unsigned const num_papers((rgen.rand() % 5) + 1); // 1-5
-		unsigned const paper_flags(RO_FLAG_NOCOLL | RO_FLAG_RAND_ROT | RO_FLAG_ON_FLOOR);
+		unsigned const paper_flags(RO_FLAG_NOCOLL | RO_FLAG_RAND_ROT | RO_FLAG_ON_FLOOR), paper_start(objs.size());
 		float const plen(0.115*floor_spacing), pwidth(0.77*plen), thickness(0.00025*floor_spacing); // 8.5x11
 		point prev_pos;
 		cube_t paper;
@@ -2900,7 +2900,8 @@ void building_t::add_floor_clutter_and_trash(rand_gen_t &rgen, room_t const &roo
 			bool const dim(rgen.rand_bool()), dir(rgen.rand_bool());
 			set_wall_width(paper, rgen.rand_uniform(place_area.d[ dim][0]+plen,   place_area.d[ dim][1]-plen  ), 0.5*plen,    dim);
 			set_wall_width(paper, rgen.rand_uniform(place_area.d[!dim][0]+pwidth, place_area.d[!dim][1]-pwidth), 0.5*pwidth, !dim);
-			if (is_obj_placement_blocked(paper, room, 1) || overlaps_other_room_obj(paper, objs_start) || has_bcube_int(paper, avoid)) continue; // bad placement
+			if (is_obj_placement_blocked(paper, room, 1) || has_bcube_int(paper, avoid)) continue; // bad placement
+			if (overlaps_other_room_obj(paper, objs_start, 1, &paper_start)) continue; // include nocoll objects like shirts and pants but not other papers
 			objs.emplace_back(paper, TYPE_PAPER, room_id, dim, dir, paper_flags, tot_light_amt, SHAPE_CUBE, select_paper_color(rgen), btype);
 			set_obj_id(objs);
 			paper.z2() += thickness; // to avoid Z-fighting if different colors
