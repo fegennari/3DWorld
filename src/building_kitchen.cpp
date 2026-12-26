@@ -382,11 +382,11 @@ bool building_t::add_kitchen_objs(rand_gen_t rgen, room_t const &room, float &zv
 		add_mwave_on_table (rgen, room, zval, room_id, tot_light_amt, objs_start, place_area);
 		add_vending_machine(rgen, room, zval, room_id, tot_light_amt, objs_start, place_area);
 	}
-	if (rgen.rand_bool()) {add_banana_peel_on_floor(rgen, room, zval, room_id, tot_light_amt, objs_start, place_area);} // maybe place a banana peel on the floor
+	if (rgen.rand_bool()) {add_banana_peel_on_floor(rgen, room, zval, room_id, tot_light_amt, objs_start, place_area, 1);} // maybe place a banana peel on the floor; add_ant_trail=1
 	return 1;
 }
 
-void building_t::add_banana_peel_on_floor(rand_gen_t &rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start, cube_t const &place_area) {
+void building_t::add_banana_peel_on_floor(rand_gen_t &rgen, room_t const &room, float zval, unsigned room_id, float tot_light_amt, unsigned objs_start, cube_t const &place_area, bool add_ant_trail) {
 	if (!building_obj_model_loader.is_model_valid(OBJ_MODEL_BAN_PEEL)) return;
 	vector3d const sz(building_obj_model_loader.get_model_world_space_size(OBJ_MODEL_BAN_PEEL));
 	float const vspace(get_window_vspace()), length(0.083*vspace), width(length*sz.y/sz.x), height(length*sz.z/sz.x);
@@ -403,7 +403,7 @@ void building_t::add_banana_peel_on_floor(rand_gen_t &rgen, room_t const &room, 
 		c.z2() += height;
 		if (overlaps_other_room_obj(c, objs_start) || is_obj_placement_blocked(c, room, 1)) continue; // bad placement
 		interior->room_geom->objs.emplace_back(c, TYPE_BAN_PEEL, room_id, dim, dir, RO_FLAG_RAND_ROT, tot_light_amt);
-		add_ant_trail_to_obj(c, rgen);
+		if (add_ant_trail) {add_ant_trail_to_obj(c, rgen);}
 		break; // done
 	} // for n
 }

@@ -2478,12 +2478,18 @@ void building_room_geom_t::draw_ant_trails(point const &camera_bs, shader_t &s) 
 	for (ant_trail_t const &t : ant_trails) {
 		assert(t.start.z == t.end.z); // must be horizontal
 		if (camera_bs.z < t.start.z) continue; // not visible above the camera
-		float const len(p2p_dist_xy(t.end, t.start)), ar(0.012*len/t.radius); // stretched
+		float const len(p2p_dist_xy(t.end, t.start)), ar(0.01*len/t.radius); // stretched
 		vector3d const dir((t.end - t.start).get_norm()), delta(t.radius*cross_product(dir, plus_z));
-		// TODO: 2 rows moving in opposite directions
 		point const pts[4] = {(t.start - delta), (t.end - delta), (t.end + delta), (t.start + delta)};
-		tex_range_t tr(ar*t.tex_off, 0.0, ar*(t.tex_off + 1.0), 0.12); // 1/8 the texture
-		qbd.add_quad_pts(pts, WHITE, plus_z, tr);
+		tex_range_t tr(ar*t.tex_off, 0.0, ar*(t.tex_off + 1.0), 0.1); // 10% of the texture
+
+		for (unsigned d = 0; d < 2; ++d) { // 2 rows moving in opposite directions
+			qbd.add_quad_pts(pts, WHITE, plus_z, tr);
+			if (d == 1) break; // done
+			swap(tr.x1, tr.x2); // second path is backwards
+			tr.y1 = 1.0 - tr.y1; // swap to other side of the texture
+			tr.y2 = 1.0 - tr.y2;
+		}
 	} // for t
 	qbd.draw();
 	disable_blend();

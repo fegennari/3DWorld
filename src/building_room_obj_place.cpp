@@ -1453,10 +1453,10 @@ bool building_t::add_bedroom_objs(rand_gen_t rgen, room_t &room, vect_cube_t &bl
 		point const books_center(gen_xy_pos_in_area(place_area, 0.05*window_vspacing, rgen, zval));
 		place_books_on_floor(rgen, room, zval, room_id, tot_light_amt, objs_start, num_books, books_center, 0.45*window_vspacing);
 		add_ball_to_room(rgen, room, place_area, zval, room_id, tot_light_amt, objs_start); // add another ball
-		if (rgen.rand_bool()) {add_banana_peel_on_floor(rgen, room, zval, room_id, tot_light_amt, objs_start, place_area);}
+		if (rgen.rand_bool()) {add_banana_peel_on_floor(rgen, room, zval, room_id, tot_light_amt, objs_start, place_area, 0);} // add_ant_trail=0 (maybe blocked by clothes or papers)
 		bool const add_bottles(1), add_trash(1), add_paper(1), add_glass(rgen.rand_float() < 0.25), add_cigarettes(rgen.rand_float() < 0.33);
 		add_floor_clutter_and_trash(rgen, room, place_area, zval, room_id, tot_light_amt, objs_start, add_bottles, add_trash, add_paper, add_glass, add_cigarettes);
-	}
+	} // end messy room
 	return 1; // success
 } // end add_bedroom_objs()
 
