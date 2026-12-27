@@ -1935,8 +1935,10 @@ int get_icon_tid(unsigned icon_id) {
 	return get_texture_by_name(fn, 0, 0, 0); // wrap_mir=0 (clamp)
 }
 void draw_icon(shader_t &s, unsigned icon_id, float x1, float x2, float y1, float y2, float zval) {
+	int const tid(get_icon_tid(icon_id));
+	if (tid < 0) return; // skip icon draw if texture not found
 	s.set_cur_color(WHITE);
-	select_texture(get_icon_tid(icon_id));
+	select_texture(tid);
 	draw_one_tquad(x1, y1, x2, y2, zval);
 	select_no_texture();
 }
@@ -2002,5 +2004,6 @@ void draw_health_bar(float health, float shields, float pu_time, colorRGBA const
 	}
 	disable_blend();
 	glEnable(GL_DEPTH_TEST);
+	s.end_shader();
 }
 
