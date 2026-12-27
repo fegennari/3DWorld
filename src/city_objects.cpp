@@ -1726,6 +1726,7 @@ void draw_textured_quad_plus_z(draw_state_t &dstate, city_draw_qbds_t &qbds, flo
 	qbds.qbd.add_quad_pts(pts, WHITE, plus_z, tex_range_t(0.0, float(dir^dim), 1.0, float(dir^dim^1), 0, !dim));
 }
 void hcap_space_t::draw(draw_state_t &dstate, city_draw_qbds_t &qbds, float dist_scale, bool shadow_only) const {
+	if (dstate.camera_bs.z < bcube.z1()) return; // skip if camera is below
 	draw_textured_quad_plus_z(dstate, qbds, dist_scale, bcube, dim, dir);
 }
 
