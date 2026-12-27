@@ -994,15 +994,20 @@ unsigned building_t::max_expand_underground_room(cube_t &room, bool dim, bool di
 	return (num_floors_add + 1); // return the total number of floors
 }
 
-cube_t building_t::add_ext_basement_door(cube_t const &room, float door_width, bool dim, bool dir, bool is_end_room, bool is_tall_room, rand_gen_t &rgen, bool opens_other_side) {
+cube_t building_t::add_ext_basement_door(cube_t const &room, float door_width, bool dim, bool dir, bool is_end_room, bool is_tall_room,
+	rand_gen_t &rgen, bool opens_other_side, bool no_add_door)
+{
 	float const fc_thick(get_fc_thickness());
 	cube_t door;
 	set_cube_zvals(door, room.z1()+fc_thick, room.z2()-fc_thick);
 	set_wall_width(door, room.get_center_dim(!dim), 0.5*door_width, !dim);
 	door.d[dim][0] = door.d[dim][1] = room.d[dim][dir]; // one end of the room
-	door_t Door(door, dim, (!dir ^ opens_other_side), rgen.rand_bool()); // open 50% of the time
-	if (is_tall_room) {Door.set_mult_floor();}
-	add_interior_door(Door, 0, !is_end_room); // is_bathroom=0, make_unlocked=!is_end_room
+
+	if (!no_add_door) { // actually add the door
+		door_t Door(door, dim, (!dir ^ opens_other_side), rgen.rand_bool()); // open 50% of the time
+		if (is_tall_room) {Door.set_mult_floor();}
+		add_interior_door(Door, 0, !is_end_room); // is_bathroom=0, make_unlocked=!is_end_room
+	}
 	door.expand_in_dim(dim, 2.0*get_wall_thickness());
 	return door;
 }
@@ -1316,7 +1321,7 @@ void building_t::try_connect_ext_basement_to_building(building_t &b) {
 	if (b.get_window_vspace() != floor_spacing) return; // can't connect if floor spacing differs; can happen with city office buildings
 	float const wall_thickness(get_wall_thickness()), z_toler(0.1*get_trim_thickness()), doorway_width(get_doorway_width());
 	float const wall_hwidth(0.8*doorway_width), min_shared_wall_len(2.01*(wall_hwidth + 2.0*wall_thickness));
-	float const max_connect_dist(EXT_BASEMENT_JOIN_DIST*floor_spacing), min_connect_dist(2.1*doorway_width); // need enough space to fit two open doors
+	float const max_connect_dist(EXT_BASEMENT_JOIN_DIST*floor_spacing);
 	cube_t const &other_eb_bc(b.interior->basement_ext_bcube);
 	vector<room_t> const &rooms1(interior->rooms), &rooms2(b.interior->rooms);
 	unsigned const rstart1(interior->ext_basement_hallway_room_id), rstart2(b.interior->ext_basement_hallway_room_id);
@@ -1352,7 +1357,7 @@ void building_t::try_connect_ext_basement_to_building(building_t &b) {
 				cand_join.z2() = cand_join.z1() + floor_spacing; // make it exactly one floor, in case this room connects to a tall pool room
 				cand_join.d[d][ dir] = r2->d[d][!dir];
 				cand_join.d[d][!dir] = r1->d[d][ dir];
-				if (cand_join.get_sz_dim(d) < min_connect_dist) continue;
+				if (cand_join.get_sz_dim(d) < 0.5*doorway_width) continue; // too short
 				set_wall_width(cand_join, door_center, wall_hwidth, !d);
 				assert(cand_join.is_strictly_normalized());
 				cube_t test_cube(cand_join);
@@ -1379,26 +1384,43 @@ void building_t::try_connect_ext_basement_to_building(building_t &b) {
 		if (!buildings[bix]->interior->conn_info) {buildings[bix]->interior->conn_info.reset(new building_conn_info_t);}
 	}
 	for (auto const &r : Padd.rooms) { // add any new rooms from above
-		unsigned const is_building_conn(r.hallway_dim ? 2 : 1);
+		bool const dim(r.hallway_dim);
+		unsigned const is_building_conn(dim ? 2 : 1);
 		// skip one end in hallway_dim and make the other end (bordering the other building) thinner to avoid Z-fighting but still cast shadows
 		interior->place_exterior_room(r, r, get_fc_thickness(), wall_thickness, P, rgen, basement_part_ix, is_house, 0, r.is_hallway, is_building_conn, r.hallway_dim, r.connect_dir);
 		unsigned const conn_door_ix(b.interior->doors.size()); // index of door that will be added to the other building, and separates the two buildings
-		
-		// place doors at each end
+		// place doors at each end, if there's space
+		float const conn_len(r.get_sz_dim(dim));
+		bool const no_door1(conn_len < 1.1*doorway_width), no_door2(conn_len < 2.1*doorway_width); // prioritize door to other building
+
 		for (unsigned dir = 0; dir < 2; ++dir) {
-			building_t *door_dest(buildings[bool(dir) ^ r.connect_dir ^ 1]); // add door to the building whose room it connects to
-			cube_t const door(door_dest->add_ext_basement_door(r, doorway_width, r.hallway_dim, dir, 0, 0, rgen)); // is_end_room=0, is_tall_room=0
+			bool const bid(bool(dir) ^ r.connect_dir ^ 1), no_door(bid ? no_door1 : no_door2);
+			building_t *door_dest(buildings[bid]); // add door to the building whose room it connects to
+			cube_t cut;
+
+			if (bid ? no_door1 : no_door2) { // no door, open up the hallway connection point since there will be no door frame/trim
+				cut = r;
+				set_wall_width(cut, r.d[dim][dir], 2.0*wall_thickness, dim); // clip out entire hallway width
+				cut.expand_in_dim(!dim, -0.5*wall_thickness); // exclude side walls
+				interior->rooms.back().mark_open_wall(dim, dir);
+				// should also set this on the room this hallway connects to, but that's not tracked
+			}
+			else { // add a door
+				cut = door_dest->add_ext_basement_door(r, doorway_width, dim, dir, 0, 0, rgen); // is_end_room=0, is_tall_room=0
+			}
 			// subtract door from walls of each building
-			for (unsigned bix = 0; bix < 2; ++bix) {subtract_cube_from_cubes(door, buildings[bix]->interior->walls[r.hallway_dim], nullptr, 1);} // no holes, clip_in_z=1
+			for (unsigned bix = 0; bix < 2; ++bix) {subtract_cube_from_cubes(cut, buildings[bix]->interior->walls[dim], nullptr, 1);} // no holes, clip_in_z=1
 		} // for dir
-		b.interior->doors      .back().set_bldg_conn(); // door added to the other building, and separates the two buildings
-		b.interior->door_stacks.back().set_bldg_conn();
+		if (!no_door1) { // door added to the other building, and separates the two buildings; skip if this door is missing
+			b.interior->doors      .back().set_bldg_conn();
+			b.interior->door_stacks.back().set_bldg_conn();
+		}
 		cube_t ext_bcube(r);
-		ext_bcube.d[r.hallway_dim][r.connect_dir] = r.conn_bcube.d[r.hallway_dim][r.connect_dir]; // extend to cover the entire width of the adjacent hallway in the other building
+		ext_bcube.d[dim][r.connect_dir] = r.conn_bcube.d[dim][r.connect_dir]; // extend to cover the entire width of the adjacent hallway in the other building
 
 		for (unsigned bix = 0; bix < 2; ++bix) { // connect both ways
 			// door belongs to b, which is the first building passed in
-			buildings[bix]->interior->conn_info->add_connection(buildings[!bix], r, conn_door_ix, r.hallway_dim, r.connect_dir, (bix == 0));
+			buildings[bix]->interior->conn_info->add_connection(buildings[!bix], r, conn_door_ix, dim, r.connect_dir, (bix == 0));
 			buildings[bix]->interior->basement_ext_bcube.union_with_cube(ext_bcube);
 		}
 	} // for r
