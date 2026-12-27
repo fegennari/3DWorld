@@ -106,6 +106,7 @@ bool building_t::is_basement_room_under_mesh_not_int_bldg(cube_t const &room, bu
 	if (query_min_height(room, ceiling_zval) < ceiling_zval) return 0; // check for terrain clipping through ceiling
 	return is_basement_room_not_int_bldg(room, exclude, allow_outside_grid);
 }
+// Note: modifies room and end_conn_room->conn_bcube when add_end_door is non-null
 bool building_t::is_basement_room_placement_valid(cube_t &room, ext_basement_room_params_t &P, bool dim, bool dir, bool *add_end_door, building_t const *exclude) const {
 	float const wall_thickness(get_wall_thickness()), wall_expand_toler(0.1*wall_thickness);
 	cube_t test_cube(room);
@@ -1358,11 +1359,11 @@ void building_t::try_connect_ext_basement_to_building(building_t &b) {
 				test_cube.expand_in_dim(d, -wall_thickness); // shrink ends to avoid false intersection with rooms at either end
 				// check for intersections with starting hallways, since these aren't valid to connect to and aren't included in populate_params_from_building()
 				if (test_cube.intersects(*r1_begin) || test_cube.intersects(*r2_begin)) continue;
+				if (has_bcube_int(cand_join, interior->missing_wall_segs) || has_bcube_int(cand_join, b.interior->missing_wall_segs)) continue;
 				populate_params_from_building(*  interior, P );
 				populate_params_from_building(*b.interior, Pb);
 				if (!  is_basement_room_placement_valid(test_cube, P,  d,  dir, nullptr, &b  )) continue; // add_end_door=nullptr
 				if (!b.is_basement_room_placement_valid(test_cube, Pb, d, !dir, nullptr, this)) continue; // add_end_door=nullptr
-				if (has_bcube_int(cand_join, interior->missing_wall_segs) || has_bcube_int(cand_join, b.interior->missing_wall_segs)) continue;
 				Padd.rooms.emplace_back(cand_join, 1, 0, d, dir); // is_hallway=1, has_stairs=0
 				Padd.rooms.back().conn_bcube = *r2; // store room in the other building that we're connecting to in conn_bcube
 				if (r2 == r2_begin) {b.interior->conn_room_in_extb_hallway = 1;} // flag if connected to ext basement starting room
